@@ -1,0 +1,99 @@
+@import "tailwindcss";
+@plugin "@tailwindcss/typography";
+
+@theme {
+  --color-pine-50: #eef6f0;
+  --color-pine-100: #d6eadb;
+  --color-pine-200: #aed4b8;
+  --color-pine-400: #4f9a66;
+  --color-pine-500: #2f7d4a;
+  --color-pine-600: #22653b;
+  --color-pine-700: #1a4d2e;
+  --color-pine-800: #133a22;
+  --color-pine-900: #0d2416;
+  --color-pine-950: #07140c;
+
+  --color-gold-200: #f1e3b8;
+  --color-gold-300: #e6cf8f;
+  --color-gold-400: #d9b866;
+  --color-gold-500: #c9a24a;
+  --color-gold-600: #a9842f;
+
+  --color-cougar: #c49a6c;
+  --color-bone: #f7f5f0;
+  --color-ink: #0b0f0c;
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-barlow), var(--font-inter), ui-sans-serif, sans-serif;
+
+  --animate-fade-up: fade-up 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-slide-in: slide-in 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(16px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  @keyframes slide-in {
+    from {
+      transform: translateX(100%);
+    }
+    to {
+      transform: translateX(0);
+    }
+  }
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+  }
+  body {
+    @apply bg-bone text-ink font-sans;
+  }
+  ::selection {
+    @apply bg-gold-300 text-ink;
+  }
+}
+
+@utility font-display {
+  font-family: var(--font-display);
+  letter-spacing: -0.01em;
+}
+
+@utility container-page {
+  @apply mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8;
+}
+
+@utility text-balance {
+  text-wrap: balance;
+}
+
+@utility bg-topo {
+  background-image:
+    radial-gradient(circle at 20% 0%, rgb(201 162 74 / 0.18), transparent 45%),
+    radial-gradient(circle at 90% 30%, rgb(47 125 74 / 0.35), transparent 50%),
+    linear-gradient(180deg, var(--color-pine-950), var(--color-pine-900));
+}
+
+@utility shine {
+  position: relative;
+  overflow: hidden;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(115deg, transparent 35%, rgb(255 255 255 / 0.35) 50%, transparent 65%);
+    transform: translateX(-120%);
+    transition: transform 0.8s ease;
+    pointer-events: none;
+  }
+  &:hover::after {
+    transform: translateX(120%);
+  }
+}
