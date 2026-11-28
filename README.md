@@ -86,7 +86,7 @@ Use `##` and `###` headings; they become the table of contents.
 - **`/blog/rss.xml`**: RSS feed.
 - Sport, player and product pages each have unique titles, descriptions and canonical URLs.
 
-Set `NEXT_PUBLIC_SITE_URL` to the production domain before launch so all of these use absolute production URLs. After launch, submit the sitemap in Google Search Console and Bing Webmaster Tools, and the merchant feed in Google Merchant Center.
+On Vercel these default to the project's production domain. Once you connect a custom domain, set `NEXT_PUBLIC_SITE_URL` to it (e.g. `https://wildsportscards.com`) and redeploy. After launch, submit the sitemap in Google Search Console and Bing Webmaster Tools, and the merchant feed in Google Merchant Center.
 
 ## Where things live
 

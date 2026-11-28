@@ -1,7 +1,12 @@
 export const site = {
   name: "Wild Sports Cards",
   legalName: "Wild Sports Cards LLC",
-  url: (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, ""),
+  url: (
+    process.env.NEXT_PUBLIC_SITE_URL ??
+    (process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : "http://localhost:3000")
+  ).replace(/\/$/, ""),
   tagline: "Untamed hits. Honest grades. Fast shipping.",
   description:
     "Wild Sports Cards is an online sports card shop selling graded and raw baseball, basketball, football, hockey, and soccer cards — rookies, autographs, numbered parallels, and PSA, BGS, and SGC slabs, photographed front and back and shipped fast in secure packaging.",
