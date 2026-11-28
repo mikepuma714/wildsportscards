@@ -72,7 +72,7 @@ export function buildDescription(c: CardInput) {
       `Ungraded (raw) card in ${c.rawCondition ?? "Near Mint or better"} condition, shipped in a penny sleeve and top loader.`,
     );
   }
-  parts.push("Ships within 1–2 business days in secure, tracked packaging.");
+  parts.push("Ships within 1–2 business days in secure packaging.");
   return parts.join(" ");
 }
 

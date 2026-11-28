@@ -1,80 +1,79 @@
-import { encodeItems, parseCheckoutItems, resolveCheckoutLines, verifyLiveStock } from "@/lib/checkout";
-import { cardImage } from "@/lib/images";
-import { absoluteUrl, site } from "@/lib/site";
+import type Stripe from "stripe";
+import { BUNDLES } from "@/lib/pricing";
+import { encodeSkus, parseSkus, quoteSkus } from "@/lib/checkout";
+import { site } from "@/lib/site";
 import { getStripe, isStripeConfigured, STRIPE_INTEGRATION_ID } from "@/lib/stripe";
 
+const PICKUP_MESSAGE =
+  "For local pickup, enter your contact address. We'll arrange pickup after the order. A phone number helps us coordinate.";
+
 export async function POST(req: Request) {
-  const items = parseCheckoutItems(await req.json().catch(() => null));
-  if (!items) return Response.json({ error: "Your cart is empty." }, { status: 400 });
+  const skus = parseSkus(await req.json().catch(() => null));
+  if (!skus) return Response.json({ error: "Your cart is empty." }, { status: 400 });
 
-  const resolved = await resolveCheckoutLines(items);
-  const live = isStripeConfigured() && !resolved.problems.length ? await verifyLiveStock(resolved.lines) : null;
-  const lines = live?.lines ?? resolved.lines;
-  const problems = [...resolved.problems, ...(live?.problems ?? [])];
-  if (problems.length || !lines.length) {
-    return Response.json({ error: problems.join(" ") || "Your cart is empty." }, { status: 409 });
-  }
-
-  const purchased = encodeItems(lines.map((l) => ({ slug: l.card.slug, qty: l.qty })));
+  const result = await quoteSkus(skus);
+  if (!result.ok) return Response.json({ error: result.error }, { status: result.status });
 
   if (!isStripeConfigured()) {
-    return Response.json({ url: `/checkout/demo?items=${encodeURIComponent(purchased)}` });
+    return Response.json({ url: `/checkout/demo?skus=${encodeURIComponent(encodeSkus(skus))}` });
   }
 
+  const { cards, quote, shipping } = result;
+  const byId = new Map(cards.map((c) => [c.sku, c]));
   const origin = req.headers.get("origin") ?? site.url;
-  const subtotalCents = lines.reduce((n, l) => n + (l.unitAmount ?? Math.round(l.card.price * 100)) * l.qty, 0);
-  const freeShipping = subtotalCents >= site.shipping.freeThreshold * 100;
-  const publicImages = site.url.startsWith("https://");
+
+  // One inline-priced line per bundle (never attached to an existing card product), and each
+  // leftover card at its own Stripe price. Quantity is always 1: every card is one-of-one.
+  const lineItems: Stripe.Checkout.SessionCreateParams.LineItem[] = [
+    ...quote.bundles.map((b): Stripe.Checkout.SessionCreateParams.LineItem => {
+      const members = b.skus.map((sku) => byId.get(sku)!);
+      const images = members.flatMap((m) => (m.image?.startsWith("https://") ? [m.image] : [])).slice(0, 3);
+      return {
+        quantity: 1,
+        price_data: {
+          currency: "usd",
+          unit_amount: b.priceCents,
+          product_data: {
+            name: `Bundle (${BUNDLES[b.tier].label}): ${members.map((m) => m.name).join(", ")}`.slice(0, 500),
+            description: b.skus.join(", "),
+            images: images.length ? images : undefined,
+            metadata: { kind: "bundle", bundle_tier: b.tier, sku_list: b.skus.join(",") },
+          },
+        },
+      };
+    }),
+    ...quote.leftovers.map((l): Stripe.Checkout.SessionCreateParams.LineItem => ({
+      quantity: 1,
+      price: byId.get(l.sku)!.priceId,
+    })),
+  ];
+
+  const metadata = {
+    skus: encodeSkus(skus).slice(0, 500),
+    bundle_skus: quote.bundles.map((b) => b.skus.join("+")).join(",").slice(0, 500),
+    leftover_skus: quote.leftovers.map((l) => l.sku).join(",").slice(0, 500),
+    subtotal_cents: String(quote.subtotalCents),
+  };
 
   const session = await getStripe().checkout.sessions.create({
     mode: "payment",
     integration_identifier: STRIPE_INTEGRATION_ID,
-    // Stripe-sourced cards are charged with their real Stripe price; cards from other sources use inline price data.
-    line_items: lines.map(({ card, qty, priceId }) =>
-      priceId
-        ? { price: priceId, quantity: qty }
-        : {
-            quantity: qty,
-            price_data: {
-              currency: "usd",
-              unit_amount: Math.round(card.price * 100),
-              product_data: {
-                name: card.title.slice(0, 250),
-                description: card.grader ? `${card.grader} ${card.grade} · Cert ${card.certNumber ?? "n/a"}` : "Raw card",
-                images: publicImages ? [absoluteUrl(cardImage(card))] : undefined,
-                metadata: { sku: card.sku, slug: card.slug },
-              },
-            },
-          },
-    ),
+    line_items: lineItems,
+    // Pickup is first so it is pre-selected; a $0 rate also represents free shipping.
+    shipping_options: shipping.map((s) => ({
+      shipping_rate_data: {
+        type: "fixed_amount" as const,
+        display_name: s.displayName,
+        fixed_amount: { amount: s.amountCents, currency: "usd" },
+      },
+    })),
     shipping_address_collection: { allowed_countries: [...site.shipping.countries] },
-    shipping_options: [
-      {
-        shipping_rate_data: {
-          type: "fixed_amount",
-          display_name: freeShipping ? "Free tracked shipping" : "Standard tracked shipping",
-          fixed_amount: { amount: freeShipping ? 0 : Math.round(site.shipping.standardRate * 100), currency: "usd" },
-          delivery_estimate: {
-            minimum: { unit: "business_day", value: 3 },
-            maximum: { unit: "business_day", value: 7 },
-          },
-        },
-      },
-      {
-        shipping_rate_data: {
-          type: "fixed_amount",
-          display_name: "Priority insured shipping",
-          fixed_amount: { amount: Math.round(site.shipping.priorityRate * 100), currency: "usd" },
-          delivery_estimate: {
-            minimum: { unit: "business_day", value: 2 },
-            maximum: { unit: "business_day", value: 3 },
-          },
-        },
-      },
-    ],
-    allow_promotion_codes: true,
-    metadata: { items: purchased.slice(0, 500) },
-    success_url: `${origin}/checkout/success?session_id={CHECKOUT_SESSION_ID}&items=${encodeURIComponent(purchased)}`,
+    phone_number_collection: { enabled: true },
+    custom_text: { shipping_address: { message: PICKUP_MESSAGE } },
+    customer_creation: "if_required",
+    metadata,
+    payment_intent_data: { metadata },
+    success_url: `${origin}/checkout/success?session_id={CHECKOUT_SESSION_ID}&skus=${encodeURIComponent(encodeSkus(skus))}`,
     cancel_url: `${origin}/cart`,
   });
 

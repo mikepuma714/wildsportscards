@@ -75,7 +75,7 @@ async function PlayerContent({ params }: Pick<PageProps<"/players/[player]">, "p
           <h1 className="mt-1 font-display text-5xl font-extrabold uppercase italic sm:text-6xl">{player} cards</h1>
           <p className="mt-3 max-w-2xl text-ink/70">
             Shop {player} trading cards, including rookie cards, graded slabs, and autographs. Every card ships fast in
-            secure, tracked packaging.
+            secure packaging.
           </p>
         </div>
         {prices.length > 0 && (

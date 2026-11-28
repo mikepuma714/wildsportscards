@@ -3,14 +3,15 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect } from "react";
-import { Lock, Minus, Plus, ShoppingBag, Trash2, X } from "lucide-react";
+import { Lock, ShoppingBag, Trash2, X } from "lucide-react";
 import { formatPrice } from "@/lib/format";
 import { useCart } from "./cart-context";
+import { BundleSummary } from "./bundle-summary";
 import { FreeShippingMeter } from "./free-shipping-meter";
 import { useCheckout } from "./use-checkout";
 
 export function CartDrawer() {
-  const { items, isOpen, close, subtotal, setQty, remove, count } = useCart();
+  const { items, isOpen, close, subtotal, quote, remove, count } = useCart();
   const { checkout, loading, error } = useCheckout();
 
   useEffect(() => {
@@ -57,7 +58,7 @@ export function CartDrawer() {
         ) : (
           <>
             <div className="border-b border-ink/10 px-5 py-4">
-              <FreeShippingMeter subtotal={subtotal} />
+              <FreeShippingMeter subtotalCents={quote.subtotalCents} maxListCents={quote.maxListCents} />
             </div>
             <ul className="flex-1 divide-y divide-ink/10 overflow-y-auto px-5">
               {items.map((item) => (
@@ -79,28 +80,7 @@ export function CartDrawer() {
                     </Link>
                     <p className="mt-1 text-sm font-semibold">{formatPrice(item.price)}</p>
                     <div className="mt-auto flex items-center justify-between pt-2">
-                      {item.maxQty > 1 ? (
-                        <div className="flex items-center rounded-full border border-ink/15">
-                          <button
-                            aria-label="Decrease quantity"
-                            className="p-1.5 hover:text-pine-700"
-                            onClick={() => setQty(item.slug, item.qty - 1)}
-                          >
-                            <Minus className="size-3.5" />
-                          </button>
-                          <span className="w-6 text-center text-sm tabular-nums">{item.qty}</span>
-                          <button
-                            aria-label="Increase quantity"
-                            className="p-1.5 hover:text-pine-700 disabled:opacity-30"
-                            disabled={item.qty >= item.maxQty}
-                            onClick={() => setQty(item.slug, item.qty + 1)}
-                          >
-                            <Plus className="size-3.5" />
-                          </button>
-                        </div>
-                      ) : (
-                        <span className="text-xs font-medium uppercase tracking-wide text-gold-600">1 of 1 in stock</span>
-                      )}
+                      <span className="text-xs font-medium uppercase tracking-wide text-gold-600">1 of 1 in stock</span>
                       <button
                         onClick={() => remove(item.slug)}
                         className="p-1.5 text-ink/40 hover:text-red-600"
@@ -113,12 +93,16 @@ export function CartDrawer() {
                 </li>
               ))}
             </ul>
-            <footer className="space-y-3 border-t border-ink/10 bg-bone/60 px-5 py-5">
+            <footer className="max-h-[50vh] space-y-3 overflow-y-auto border-t border-ink/10 bg-bone/60 px-5 py-5">
+              <BundleSummary items={items} quote={quote} />
               <div className="flex items-center justify-between">
                 <span className="text-sm text-ink/70">Subtotal</span>
                 <span className="text-lg font-bold">{formatPrice(subtotal)}</span>
               </div>
-              <p className="text-xs text-ink/50">Shipping and taxes calculated at checkout.</p>
+              {quote.savingsCents > 0 && (
+                <p className="text-xs font-semibold text-pine-700">Bundles save you {formatPrice(quote.savingsCents / 100)}.</p>
+              )}
+              <p className="text-xs text-ink/50">Choose pickup, envelope or premium shipping at checkout.</p>
               {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
               <button
                 onClick={checkout}

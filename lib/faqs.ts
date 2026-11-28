@@ -14,7 +14,17 @@ export const storeFaqs: Faq[] = [
   },
   {
     question: "How fast do you ship?",
-    answer: `Orders ship within ${site.shipping.handlingDays} with tracking. Standard tracked shipping is $${site.shipping.standardRate} and free on orders over $${site.shipping.freeThreshold}. Insured priority shipping is available at checkout.`,
+    answer: `Orders ship within ${site.shipping.handlingDays}. At checkout choose free local pickup, an untracked envelope ($${site.shipping.envelopeRate}, free on orders over $${site.shipping.envelopeFreeOver}), or a tracked premium bubble mailer ($${site.shipping.premiumRate}, free on orders over $${site.shipping.premiumFreeOver}). Orders with a card over $${site.shipping.envelopeMaxCardValue} ship premium or pickup only. We ship within the United States.`,
+  },
+  {
+    question: "How do the 3 for $5 and 3 for $10 bundles work?",
+    answer:
+      "Cards listed at $3.00 or less are 3 for $5, and cards from $3.01 to $5.00 are 3 for $10. Add any three from the same group to your cart and the bundle price applies automatically, with the best deal on your highest-priced cards. The groups don't mix, and if three cards already cost less than the bundle price you simply pay the lower total.",
+  },
+  {
+    question: "Can I pick up my order locally?",
+    answer:
+      "Yes. Local pickup is always free. Choose it at checkout, enter your contact address and phone number, and we'll arrange pickup after the order.",
   },
   {
     question: "How are cards packaged?",

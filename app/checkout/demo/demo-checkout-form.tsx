@@ -6,29 +6,37 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ArrowLeft, CreditCard, Info, Lock } from "lucide-react";
 import { formatPrice } from "@/lib/format";
+import { BUNDLES, type Bundle, type ShippingOption } from "@/lib/pricing";
 import { site } from "@/lib/site";
 
-type Line = { slug: string; title: string; price: number; image: string; qty: number };
+type Line = { sku: string; title: string; priceCents: number; image: string };
 
 const input =
   "w-full rounded-lg border border-ink/15 bg-white px-3 py-2.5 text-sm outline-none transition focus:border-pine-500 focus:ring-4 focus:ring-pine-500/10";
 
-export function DemoCheckoutForm({ lines }: { lines: Line[] }) {
+type Props = {
+  skus: string[];
+  lines: Line[];
+  bundles: Bundle[];
+  subtotalCents: number;
+  shipping: ShippingOption[];
+};
+
+export function DemoCheckoutForm({ skus, lines, bundles, subtotalCents, shipping: options }: Props) {
   const router = useRouter();
-  const subtotal = lines.reduce((n, l) => n + l.price * l.qty, 0);
-  const freeShipping = subtotal >= site.shipping.freeThreshold;
-  const [method, setMethod] = useState<"standard" | "priority">("standard");
+  const [method, setMethod] = useState<string>(options[0].code);
   const [paying, setPaying] = useState(false);
-  const shipping = method === "priority" ? site.shipping.priorityRate : freeShipping ? 0 : site.shipping.standardRate;
+  const subtotal = subtotalCents / 100;
+  const shipping = (options.find((o) => o.code === method)?.amountCents ?? 0) / 100;
   const total = subtotal + shipping;
 
   function pay(e: React.FormEvent) {
     e.preventDefault();
     setPaying(true);
     const ref = `WSC-${Math.random().toString(36).slice(2, 8).toUpperCase()}`;
-    const items = lines.map((l) => `${l.slug}:${l.qty}`).join(",");
+    const items = skus.join(",");
     setTimeout(() => {
-      router.push(`/checkout/success?demo=1&ref=${ref}&total=${total.toFixed(2)}&items=${encodeURIComponent(items)}`);
+      router.push(`/checkout/success?demo=1&ref=${ref}&total=${total.toFixed(2)}&skus=${encodeURIComponent(items)}`);
     }, 1200);
   }
 
@@ -56,20 +64,26 @@ export function DemoCheckoutForm({ lines }: { lines: Line[] }) {
 
           <ul className="mt-8 space-y-4">
             {lines.map((l) => (
-              <li key={l.slug} className="flex gap-4">
+              <li key={l.sku} className="flex gap-4">
                 <div className="relative aspect-[5/7] w-12 shrink-0 overflow-hidden rounded-md bg-white/10">
                   <Image src={l.image} alt="" fill sizes="48px" className="object-contain" />
                 </div>
                 <div className="min-w-0 flex-1 text-sm">
                   <p className="line-clamp-2">{l.title}</p>
-                  <p className="text-white/50">Qty {l.qty}</p>
+                  <p className="text-white/50">{l.sku}</p>
                 </div>
-                <p className="text-sm font-semibold">{formatPrice(l.price * l.qty)}</p>
+                <p className="text-sm font-semibold">{formatPrice(l.priceCents / 100)}</p>
               </li>
             ))}
           </ul>
 
           <dl className="mt-8 space-y-2 border-t border-white/10 pt-6 text-sm">
+            {bundles.map((b) => (
+              <div key={b.skus.join("+")} className="flex justify-between text-gold-300">
+                <dt>Bundle {BUNDLES[b.tier].label}</dt>
+                <dd>-{formatPrice((b.listCents - b.priceCents) / 100)}</dd>
+              </div>
+            ))}
             <div className="flex justify-between">
               <dt className="text-white/60">Subtotal</dt>
               <dd>{formatPrice(subtotal)}</dd>
@@ -116,30 +130,22 @@ export function DemoCheckoutForm({ lines }: { lines: Line[] }) {
           <fieldset>
             <legend className="mb-2 text-sm font-semibold">Shipping method</legend>
             <div className="space-y-2">
-              {(
-                [
-                  ["standard", freeShipping ? "Free tracked shipping" : "Standard tracked", "3–7 business days", freeShipping ? 0 : site.shipping.standardRate],
-                  ["priority", "Priority insured", "2–3 business days", site.shipping.priorityRate],
-                ] as const
-              ).map(([value, label, eta, price]) => (
+              {options.map((o) => (
                 <label
-                  key={value}
+                  key={o.code}
                   className={`flex cursor-pointer items-center gap-3 rounded-lg border px-4 py-3 text-sm transition ${
-                    method === value ? "border-pine-600 bg-pine-50" : "border-ink/15"
+                    method === o.code ? "border-pine-600 bg-pine-50" : "border-ink/15"
                   }`}
                 >
                   <input
                     type="radio"
                     name="shipping"
-                    checked={method === value}
-                    onChange={() => setMethod(value)}
+                    checked={method === o.code}
+                    onChange={() => setMethod(o.code)}
                     className="accent-pine-700"
                   />
-                  <span className="flex-1">
-                    <span className="block font-medium">{label}</span>
-                    <span className="text-ink/50">{eta}</span>
-                  </span>
-                  <span className="font-semibold">{price === 0 ? "Free" : formatPrice(price)}</span>
+                  <span className="flex-1 font-medium">{o.displayName}</span>
+                  <span className="font-semibold">{o.amountCents === 0 ? "Free" : formatPrice(o.amountCents / 100)}</span>
                 </label>
               ))}
             </div>

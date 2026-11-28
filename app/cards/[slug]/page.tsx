@@ -7,7 +7,7 @@ import { Breadcrumbs } from "@/components/breadcrumbs";
 import { JsonLd } from "@/components/json-ld";
 import { AddToCartButton } from "@/components/product/add-to-cart-button";
 import { BuyNowButton } from "@/components/product/buy-now-button";
-import { CardBadges } from "@/components/product/card-badges";
+import { bundleLabelFor, CardBadges } from "@/components/product/card-badges";
 import { ProductGrid } from "@/components/product/product-card";
 import { ProductGallery } from "@/components/product/product-gallery";
 import { PageSkeleton } from "@/components/skeletons";
@@ -78,8 +78,8 @@ async function CardContent({ params }: Pick<PageProps<"/cards/[slug]">, "params"
     title: card.title,
     price: card.price,
     image: cardImage(card),
-    maxQty: card.quantity,
   };
+  const bundle = bundleLabelFor(card);
 
   return (
     <>
@@ -144,15 +144,25 @@ async function CardContent({ params }: Pick<PageProps<"/cards/[slug]">, "params"
             </p>
 
             <div className="mt-6 space-y-3">
-              <AddToCartButton item={cartItem} />
-              <BuyNowButton slug={card.slug} disabled={soldOut} />
+              <AddToCartButton item={cartItem} soldOut={soldOut} />
+              <BuyNowButton sku={card.sku} disabled={soldOut} />
             </div>
+
+            {bundle && (
+              <p className="mt-4 rounded-xl bg-pine-50 px-4 py-3 text-sm text-pine-900 ring-1 ring-pine-200">
+                <strong>{bundle} bundle.</strong> Add any three {bundle.endsWith("$5") ? "$3-and-under" : "$3.01 to $5"} cards to your
+                cart and the price drops automatically.{" "}
+                <Link href="/cart" className="font-semibold underline-offset-4 hover:underline">
+                  View cart
+                </Link>
+              </p>
+            )}
 
             <ul className="mt-6 grid grid-cols-2 gap-3 text-sm">
               <Perk icon={Truck} text={`Ships in ${site.shipping.handlingDays}`} />
               <Perk
                 icon={ShieldCheck}
-                text={card.price >= site.shipping.freeThreshold ? "Free tracked shipping" : `Free shipping over $${site.shipping.freeThreshold}`}
+                text={`Free envelope over ${site.shipping.envelopeFreeOver}`}
               />
               <Perk icon={RotateCcw} text={`${site.returns.days}-day returns`} />
               <Perk icon={Lock} text="Secure Stripe checkout" />
@@ -201,7 +211,7 @@ async function CardContent({ params }: Pick<PageProps<"/cards/[slug]">, "params"
                 {card.grader
                   ? "Slabs are wrapped in bubble wrap and shipped in a rigid box."
                   : "Raw cards ship in a penny sleeve, top loader, and team bag, sandwiched between cardboard in a bubble mailer."}{" "}
-                Every order is tracked. Orders over ${site.shipping.freeThreshold} ship free.{" "}
+                Choose local pickup (free), an untracked envelope (${site.shipping.envelopeRate} or free over ${site.shipping.envelopeFreeOver}), or a tracked premium bubble mailer (${site.shipping.premiumRate} or free over ${site.shipping.premiumFreeOver}).{" "}
                 <Link href="/shipping-returns" className="font-semibold text-gold-300 underline-offset-4 hover:underline">
                   Shipping &amp; returns
                 </Link>
@@ -228,7 +238,7 @@ async function CardContent({ params }: Pick<PageProps<"/cards/[slug]">, "params"
               <p className="text-lg font-bold">{formatPrice(card.price)}</p>
             </div>
             <div className="w-48">
-              <AddToCartButton item={cartItem} />
+              <AddToCartButton item={cartItem} soldOut={soldOut} />
             </div>
           </div>
         </div>

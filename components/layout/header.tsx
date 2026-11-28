@@ -41,7 +41,7 @@ export function Header() {
     <>
       <div className="bg-pine-950 text-center text-xs font-medium tracking-wide text-gold-200">
         <p className="container-page py-2">
-          Free tracked shipping on orders over ${site.shipping.freeThreshold}
+          3 for $5 and 3 for $10 card bundles · Free envelope over ${site.shipping.envelopeFreeOver}
           <span className="hidden sm:inline"> · MLB &amp; NFL cards, every team, ships in 1–2 business days</span>
         </p>
       </div>

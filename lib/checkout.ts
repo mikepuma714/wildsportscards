@@ -1,85 +1,110 @@
+import "server-only";
 import { getAllCards } from "./inventory";
-import { site } from "./site";
-import { getStripe } from "./stripe";
-import type { Card } from "./types";
+import { priceCart, shippingOptions, type Quote, type ShippingOption } from "./pricing";
+import { getStripe, isStripeConfigured } from "./stripe";
 
-export type CheckoutLine = {
-  card: Card;
-  qty: number;
-  /** Live Stripe price to charge, set by `verifyLiveStock` for Stripe-sourced cards. */
+const MAX_CART_SKUS = 50;
+
+/** A card as it exists right now (live Stripe data in production, inventory in demo mode). */
+export type LiveCard = {
+  sku: string;
+  name: string;
+  unitAmount: number;
+  /** Stripe price id; absent only in demo mode. */
   priceId?: string;
-  /** Live unit amount in cents, used for the shipping threshold. */
-  unitAmount?: number;
+  image?: string;
+  slug?: string;
 };
 
-export type CheckoutRequestItem = { slug: string; qty: number };
+export type CheckoutQuote = {
+  cards: LiveCard[];
+  quote: Quote;
+  shipping: ShippingOption[];
+};
 
-export function parseCheckoutItems(body: unknown): CheckoutRequestItem[] | null {
-  if (!body || typeof body !== "object" || !Array.isArray((body as { items?: unknown }).items)) return null;
-  const items = (body as { items: unknown[] }).items
-    .filter((i): i is CheckoutRequestItem => {
-      const item = i as CheckoutRequestItem;
-      return typeof item?.slug === "string" && Number.isInteger(item?.qty) && item.qty > 0;
-    })
-    .slice(0, 50);
-  return items.length ? items : null;
+export type CheckoutResult = ({ ok: true } & CheckoutQuote) | { ok: false; status: number; error: string };
+
+/** The browser sends only SKUs. Returns null for anything malformed or empty. */
+export function parseSkus(body: unknown): string[] | null {
+  const skus = (body as { skus?: unknown } | null)?.skus;
+  if (!Array.isArray(skus) || !skus.length || skus.length > MAX_CART_SKUS) return null;
+  if (!skus.every((s) => typeof s === "string" && s.trim().length > 0 && s.length <= 100)) return null;
+  return (skus as string[]).map((s) => s.trim());
 }
 
-/** Re-prices the cart from inventory so the client can never set its own prices. */
-export async function resolveCheckoutLines(items: CheckoutRequestItem[]) {
-  const bySlug = new Map((await getAllCards()).map((c) => [c.slug, c]));
-  const lines: CheckoutLine[] = [];
-  const problems: string[] = [];
-
-  for (const item of items) {
-    const card = bySlug.get(item.slug);
-    if (!card) {
-      problems.push("A card in your cart is no longer listed.");
-    } else if (card.quantity <= 0) {
-      problems.push(`${card.title} just sold.`);
-    } else {
-      lines.push({ card, qty: Math.min(item.qty, card.quantity) });
-    }
-  }
-  return { lines, problems };
-}
+const fail = (status: number, error: string): CheckoutResult => ({ ok: false, status, error });
 
 /**
- * The inventory cache can be a few minutes stale, so right before creating a Checkout Session
- * we ask Stripe whether each card is still for sale and what it currently costs.
+ * Re-reads every SKU live, then re-runs the bundle and shipping rules from the live prices.
+ * Nothing the browser says about prices, tiers or fees is ever used.
  */
-export async function verifyLiveStock(lines: CheckoutLine[]) {
+export async function quoteSkus(skus: string[]): Promise<CheckoutResult> {
+  if (new Set(skus).size !== skus.length) return fail(400, "Each card can only be in your cart once.");
+
+  const found = isStripeConfigured() ? await loadFromStripe(skus) : await loadFromInventory(skus);
+  if (!found.ok) return found;
+
+  const quote = priceCart(found.cards.map((c) => ({ sku: c.sku, unitAmount: c.unitAmount })));
+  return { ok: true, cards: found.cards, quote, shipping: shippingOptions(quote.subtotalCents, quote.maxListCents) };
+}
+
+type Loaded = { ok: true; cards: LiveCard[] } | { ok: false; status: number; error: string };
+
+async function loadFromStripe(skus: string[]): Promise<Loaded> {
   const stripe = getStripe();
   const results = await Promise.all(
-    lines.map(async (line): Promise<{ line?: CheckoutLine; problem?: string }> => {
-      if (!line.card.stripeProductId) return { line };
-      const product = await stripe.products.retrieve(line.card.stripeProductId, { expand: ["default_price"] });
+    skus.map(async (sku): Promise<{ card?: LiveCard; status?: number; error?: string }> => {
+      let product;
+      try {
+        product = await stripe.products.retrieve(sku, { expand: ["default_price"] });
+      } catch (err) {
+        if ((err as { code?: string }).code === "resource_missing") {
+          return { status: 400, error: `${sku} is not a card we sell.` };
+        }
+        throw err;
+      }
       const price = typeof product.default_price === "object" ? product.default_price : null;
-      if (!product.active || !price || price.unit_amount == null) return { problem: `${line.card.title} just sold.` };
-      return { line: { ...line, qty: 1, priceId: price.id, unitAmount: price.unit_amount } };
+      if (!product.active) return { status: 409, error: `${product.name} has already sold.` };
+      if (!price || price.unit_amount == null || price.currency !== "usd" || price.type !== "one_time") {
+        return { status: 409, error: `${product.name} is not available right now.` };
+      }
+      return {
+        card: { sku: product.id, name: product.name, unitAmount: price.unit_amount, priceId: price.id, image: product.images[0] },
+      };
     }),
   );
-  return {
-    lines: results.flatMap((r) => (r.line ? [r.line] : [])),
-    problems: results.flatMap((r) => (r.problem ? [r.problem] : [])),
-  };
+
+  const failed = results.filter((r) => r.error);
+  if (failed.length) {
+    return { ok: false, status: Math.max(...failed.map((f) => f.status ?? 409)), error: failed.map((f) => f.error).join(" ") };
+  }
+  return { ok: true, cards: results.map((r) => r.card!) };
 }
 
-export function shippingFor(subtotal: number) {
-  return subtotal >= site.shipping.freeThreshold ? 0 : site.shipping.standardRate;
+async function loadFromInventory(skus: string[]): Promise<Loaded> {
+  const bySku = new Map((await getAllCards()).map((c) => [c.sku, c]));
+  const cards: LiveCard[] = [];
+  const problems: string[] = [];
+  let status = 409;
+
+  for (const sku of skus) {
+    const card = bySku.get(sku);
+    if (!card) {
+      problems.push(`${sku} is not a card we sell.`);
+      status = 400;
+    } else if (card.quantity <= 0) {
+      problems.push(`${card.title} has already sold.`);
+    } else {
+      cards.push({ sku, name: card.title, unitAmount: Math.round(card.price * 100), slug: card.slug });
+    }
+  }
+  return problems.length ? { ok: false, status, error: problems.join(" ") } : { ok: true, cards };
 }
 
-export function encodeItems(items: { slug: string; qty: number }[]) {
-  return items.map((i) => `${i.slug}:${i.qty}`).join(",");
+export function encodeSkus(skus: string[]) {
+  return skus.join(",");
 }
 
-export function decodeItems(value?: string): CheckoutRequestItem[] {
-  if (!value) return [];
-  return value
-    .split(",")
-    .map((pair) => {
-      const [slug, qty] = pair.split(":");
-      return { slug, qty: Math.max(1, Number(qty) || 1) };
-    })
-    .filter((i) => i.slug);
+export function decodeSkus(value?: string): string[] {
+  return value ? value.split(",").map((s) => s.trim()).filter(Boolean) : [];
 }

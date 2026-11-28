@@ -32,7 +32,7 @@ export default function AboutPage() {
           <strong>Honest condition.</strong> We describe raw cards conservatively and list the cert number on every slab.
         </li>
         <li>
-          <strong>Fast, safe shipping.</strong> Orders ship in {site.shipping.handlingDays}, tracked and packed to survive
+          <strong>Fast, safe shipping.</strong> Orders ship in {site.shipping.handlingDays}, packed to survive
           anything.
         </li>
         <li>

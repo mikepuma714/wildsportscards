@@ -3,15 +3,15 @@
 import { useEffect } from "react";
 import { useCart } from "@/components/cart/cart-context";
 
-export function ClearPurchased({ slugs }: { slugs: string[] }) {
-  const { hydrated, remove, clear } = useCart();
-  const key = slugs.join(",");
+export function ClearPurchased({ skus }: { skus: string[] }) {
+  const { hydrated, removeSkus, clear } = useCart();
+  const key = skus.join(",");
 
   useEffect(() => {
     if (!hydrated) return;
-    if (key) key.split(",").forEach(remove);
+    if (key) removeSkus(key.split(","));
     else clear();
-  }, [hydrated, key, remove, clear]);
+  }, [hydrated, key, removeSkus, clear]);
 
   return null;
 }

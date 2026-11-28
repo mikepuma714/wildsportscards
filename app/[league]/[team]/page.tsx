@@ -93,7 +93,7 @@ async function TeamContent(props: Pick<PageProps<"/[league]/[team]">, "params" |
           <h1 className="mt-1 font-display text-6xl font-extrabold uppercase italic sm:text-7xl">{team.name} cards</h1>
           <p className="mt-4 max-w-2xl text-lg text-white/80">
             Shop {team.name} trading cards: rookies, numbered parallels, and star players. Every card ships in{" "}
-            1–2 business days in secure, tracked packaging.
+            1–2 business days in secure packaging.
           </p>
           {teamPlayers.length > 0 && (
             <div className="mt-8 flex flex-wrap gap-2">

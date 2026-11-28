@@ -28,7 +28,7 @@ const categories: { label: string; note: string; filters: CardFilters }[] = [
 
 const promises = [
   { icon: Camera, title: "Real photos, every card", body: "Every listing shows the exact card you will receive." },
-  { icon: Truck, title: `Ships in ${site.shipping.handlingDays}`, body: `Tracked & protected. Free over $${site.shipping.freeThreshold}.` },
+  { icon: Truck, title: `Ships in ${site.shipping.handlingDays}`, body: `Free pickup, or free envelope over $${site.shipping.envelopeFreeOver}.` },
   { icon: BadgeCheck, title: "Verified slabs", body: "PSA, BGS, SGC & CGC with cert numbers listed." },
   { icon: Lock, title: "Secure checkout", body: "Powered by Stripe. Apple Pay & Google Pay ready." },
 ];

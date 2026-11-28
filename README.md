@@ -47,12 +47,21 @@ If Stripe isn't configured but `INVENTORY_CSV_URL` is, inventory is read from a 
 
 ## Stripe setup
 
-1. Create a restricted key with **Products: write** (to mark sold cards) and **Checkout Sessions: write**, and set `STRIPE_SECRET_KEY`.
+1. Create a restricted key with **Products: write** (to mark sold cards), **Checkout Sessions: write** and **Refunds: write** (to refund a double-sold card), and set `STRIPE_SECRET_KEY`.
 2. Add a webhook endpoint at `https://YOUR_DOMAIN/api/stripe/webhook` listening for:
    `product.created`, `product.updated`, `product.deleted`, `price.created`, `price.updated`, `price.deleted`, `checkout.session.completed`, `checkout.session.async_payment_succeeded`.
    Then set `STRIPE_WEBHOOK_SECRET`. Locally: `stripe listen --forward-to localhost:3000/api/stripe/webhook`.
 
-Checkout charges each card's real Stripe price (the server re-reads the product live, so a card that just sold can't be bought) and caps quantity at 1. Shipping (free over $100, otherwise $5.99 standard or $14.99 priority) and US/CA addresses are set in `lib/site.ts`. Promotion codes are enabled. Stripe Tax is **not** enabled — turn it on in the Dashboard and add `automatic_tax` in `app/api/checkout/route.ts` if you need it. Order confirmation emails are not built beyond Stripe's own receipts.
+### Bundles, shipping and checkout
+
+The browser only sends a list of SKUs. The server re-reads every card live from Stripe and recomputes everything with `lib/pricing.ts` (the cart preview uses the same code), so prices, bundle eligibility and shipping fees can't be tampered with.
+
+- **Bundles.** Cards at $3.00 or less are Tier A (any 3 for $5); cards from $3.01 to $5.00 are Tier B (any 3 for $10); anything higher is never bundled. Tier comes from the live price, not from metadata. Per tier, cards are sorted by price (highest first, then SKU), grouped in threes, and a group only becomes a bundle when its list total is more than the bundle price, so a customer is never charged more than list. Bundles are sent to Stripe as one inline-priced line each; leftovers use each card's own Stripe price. Run `npm test` for the worked examples.
+- **Shipping**, from the post-bundle subtotal (strictly greater-than): local pickup is always free; the untracked envelope is $2.50 and free over $15 (hidden when any card is over $20); the tracked premium bubble mailer is $5.00 and free over $25. US addresses only, with a phone number collected for pickup. Rates live in `lib/pricing.ts` and `lib/site.ts`.
+- **Sold cards.** Each card can only be in a cart once and can't be bought if its product is inactive. After payment the webhook deactivates every purchased card. If a card was already taken by another order, the new payment is refunded in full and an `OVERSOLD` error is logged.
+- Promotion codes are off and Stripe Tax is **not** enabled (turn it on in the Dashboard and add `automatic_tax` in `app/api/checkout/route.ts` if you need it). Order confirmation emails are not built beyond Stripe's own receipts.
+
+The optional Stripe metadata `bundle_tier`, `bundle_label`, `bundle_price_cents` and `bundle_size` is informational; the site derives all of it from the live price.
 
 `STRIPE_API_HOST` / `STRIPE_API_PORT` are dev-only overrides for pointing the SDK at a local Stripe mock.
 
@@ -83,6 +92,7 @@ Use `##` and `###` headings; they become the table of contents.
 - **Structured data (JSON-LD):** OnlineStore, WebSite search, Product/Offer with shipping and return policy, BreadcrumbList, ItemList, BlogPosting, FAQPage, Person.
 - **`/sitemap.xml`** with league, team, player and product pages, **`/robots.txt`** that explicitly allows AI crawlers (GPTBot, ClaudeBot, PerplexityBot, Google-Extended and others).
 - **`/llms.txt`** and **`/llms-full.txt`**: a plain-Markdown summary and full catalog + guides for LLMs.
+- **`/api/checkout/quote`**: returns the live bundle and shipping quote for a list of SKUs.
 - **`/api/products`**: public JSON catalog (`?q=`, `?league=`).
 - **`/feeds/google-merchant.xml`**: Google Merchant Center product feed (free Shopping listings).
 - **`/blog/rss.xml`**: RSS feed.

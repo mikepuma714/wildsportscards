@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { CheckCircle2, Mail, Package, Truck } from "lucide-react";
-import { decodeItems } from "@/lib/checkout";
+import { decodeSkus } from "@/lib/checkout";
 import { formatPrice } from "@/lib/format";
 import { site } from "@/lib/site";
 import { getStripe, isStripeConfigured } from "@/lib/stripe";
@@ -39,7 +39,7 @@ async function Confirmation({ searchParams }: Pick<PageProps<"/checkout/success"
     total = session.amount_total ? session.amount_total / 100 : undefined;
   }
 
-  const slugs = decodeItems(str(params.items)).map((i) => i.slug);
+  const skus = decodeSkus(str(params.skus));
   const steps = [
     { icon: Mail, title: "Confirmation email", body: email ? `Sent to ${email}.` : "A receipt is on its way to your inbox." },
     { icon: Package, title: "Packed with care", body: `We pack and ship within ${site.shipping.handlingDays}.` },
@@ -48,7 +48,7 @@ async function Confirmation({ searchParams }: Pick<PageProps<"/checkout/success"
 
   return (
     <div className="mx-auto max-w-2xl text-center">
-      <ClearPurchased slugs={slugs} />
+      <ClearPurchased skus={skus} />
       <div className="mx-auto grid size-20 place-items-center rounded-full bg-pine-50 text-pine-600">
         <CheckCircle2 className="size-10" />
       </div>

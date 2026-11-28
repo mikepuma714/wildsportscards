@@ -22,11 +22,14 @@ export const site = {
   },
   shipping: {
     currency: "USD",
-    freeThreshold: 100,
-    standardRate: 5.99,
-    priorityRate: 14.99,
+    // Rates and thresholds mirror lib/pricing.ts (the source of truth for checkout).
+    envelopeRate: 2.5,
+    envelopeFreeOver: 15,
+    envelopeMaxCardValue: 20,
+    premiumRate: 5,
+    premiumFreeOver: 25,
     handlingDays: "1–2 business days",
-    countries: ["US", "CA"] as const,
+    countries: ["US"] as const,
   },
   returns: {
     days: 14,

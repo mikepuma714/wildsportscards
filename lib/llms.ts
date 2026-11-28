@@ -16,7 +16,8 @@ function cardLine(c: Card) {
 function policies() {
   return `## Store policies
 
-- Shipping: ships within ${site.shipping.handlingDays} with tracking to ${site.shipping.countries.join(" and ")}. Standard tracked shipping ${formatPrice(site.shipping.standardRate)}, free over ${formatPrice(site.shipping.freeThreshold)}. Priority insured shipping ${formatPrice(site.shipping.priorityRate)}.
+- Bundles: cards listed at $3.00 or less are 3 for $5; cards from $3.01 to $5.00 are 3 for $10 (add any three; discounts apply automatically in the cart and never mix groups).
+- Shipping: ships within ${site.shipping.handlingDays} within the ${site.shipping.countries.join(" and ")}. Local pickup is free. Untracked envelope ${formatPrice(site.shipping.envelopeRate)}, free over ${formatPrice(site.shipping.envelopeFreeOver)} (not offered when an order has a card over ${formatPrice(site.shipping.envelopeMaxCardValue)}). Tracked premium bubble mailer ${formatPrice(site.shipping.premiumRate)}, free over ${formatPrice(site.shipping.premiumFreeOver)}.
 - Returns: accepted within ${site.returns.days} days of delivery in original condition.
 - Payments: secure checkout by Stripe (credit/debit cards, Apple Pay, Google Pay, Link).
 - Authenticity: every graded card lists grader and certification number; every listing is photographed.

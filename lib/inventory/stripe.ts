@@ -79,6 +79,10 @@ function productToCard(product: Stripe.Product): CardInput | null {
     console.warn(`[inventory] skipping Stripe product ${product.id}: needs league_slug (mlb/nfl) and a default price`);
     return null;
   }
+  if (price.currency !== "usd" || price.type !== "one_time") {
+    console.warn(`[inventory] skipping Stripe product ${product.id}: default price must be a one-time USD price`);
+    return null;
+  }
 
   const teamSlug = (m.team_slug ?? m.category_path?.split("/")[1] ?? "").trim();
   const known = getTeam(league, teamSlug);
@@ -99,7 +103,7 @@ function productToCard(product: Stripe.Product): CardInput | null {
     sku: product.id,
     title: product.name,
     description: product.description
-      ? `${product.description} Ships within 1–2 business days in secure, tracked packaging.`
+      ? `${product.description} Ships within 1–2 business days in secure packaging.`
       : undefined,
     player: m.player ?? "",
     team: known?.name ?? m.team ?? teamSlug,

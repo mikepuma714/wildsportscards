@@ -33,8 +33,8 @@ export async function GET() {
       <g:custom_label_2>${escape(c.player)}</g:custom_label_2>
       <g:shipping>
         <g:country>US</g:country>
-        <g:service>Standard tracked</g:service>
-        <g:price>${(c.price >= site.shipping.freeThreshold ? 0 : site.shipping.standardRate).toFixed(2)} USD</g:price>
+        <g:service>${c.price > site.shipping.envelopeMaxCardValue ? "Premium bubble mailer (tracked)" : "Envelope (untracked)"}</g:service>
+        <g:price>${(c.price > site.shipping.envelopeMaxCardValue ? site.shipping.premiumRate : site.shipping.envelopeRate).toFixed(2)} USD</g:price>
       </g:shipping>
     </item>`;
     })

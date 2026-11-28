@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { Zap } from "lucide-react";
 
-export function BuyNowButton({ slug, disabled }: { slug: string; disabled?: boolean }) {
+export function BuyNowButton({ sku, disabled }: { sku: string; disabled?: boolean }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -14,7 +14,7 @@ export function BuyNowButton({ slug, disabled }: { slug: string; disabled?: bool
       const res = await fetch("/api/checkout", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ items: [{ slug, qty: 1 }] }),
+        body: JSON.stringify({ skus: [sku] }),
       });
       const data = await res.json();
       if (!res.ok || !data.url) throw new Error(data.error ?? "Checkout is unavailable right now.");

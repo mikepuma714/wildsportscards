@@ -24,7 +24,7 @@ function shippingDetails(price: number) {
     "@type": "OfferShippingDetails",
     shippingRate: {
       "@type": "MonetaryAmount",
-      value: price >= site.shipping.freeThreshold ? 0 : site.shipping.standardRate,
+      value: price > site.shipping.envelopeMaxCardValue ? site.shipping.premiumRate : site.shipping.envelopeRate,
       currency: site.shipping.currency,
     },
     shippingDestination: site.shipping.countries.map((c) => ({ "@type": "DefinedRegion", addressCountry: c })),

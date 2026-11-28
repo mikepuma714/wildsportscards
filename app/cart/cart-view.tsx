@@ -2,15 +2,17 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { BadgeCheck, Lock, Minus, Plus, RotateCcw, Trash2, Truck } from "lucide-react";
+import { BadgeCheck, Lock, PackageCheck, RotateCcw, Trash2, Truck } from "lucide-react";
 import { useCart } from "@/components/cart/cart-context";
+import { BundleSummary } from "@/components/cart/bundle-summary";
 import { FreeShippingMeter } from "@/components/cart/free-shipping-meter";
 import { useCheckout } from "@/components/cart/use-checkout";
 import { formatPrice } from "@/lib/format";
+import { shippingOptions } from "@/lib/pricing";
 import { site } from "@/lib/site";
 
 export function CartView() {
-  const { items, subtotal, setQty, remove, hydrated } = useCart();
+  const { items, subtotal, quote, remove, hydrated } = useCart();
   const { checkout, loading, error } = useCheckout();
 
   if (!hydrated) return <div className="mt-8 h-64 animate-pulse rounded-3xl bg-ink/5" />;
@@ -27,7 +29,7 @@ export function CartView() {
     );
   }
 
-  const shipping = subtotal >= site.shipping.freeThreshold ? 0 : site.shipping.standardRate;
+  const options = shippingOptions(quote.subtotalCents, quote.maxListCents);
 
   return (
     <div className="mt-8 grid gap-10 lg:grid-cols-[1fr_380px]">
@@ -45,28 +47,11 @@ export function CartView() {
                 <Link href={`/cards/${item.slug}`} className="font-medium leading-snug hover:text-pine-700">
                   {item.title}
                 </Link>
-                <p className="font-semibold">{formatPrice(item.price * item.qty)}</p>
+                <p className="font-semibold">{formatPrice(item.price)}</p>
               </div>
               <p className="mt-1 text-xs text-ink/50">SKU {item.sku}</p>
               <div className="mt-auto flex items-center gap-4 pt-3">
-                {item.maxQty > 1 ? (
-                  <div className="flex items-center rounded-full border border-ink/15">
-                    <button aria-label="Decrease quantity" className="p-2" onClick={() => setQty(item.slug, item.qty - 1)}>
-                      <Minus className="size-3.5" />
-                    </button>
-                    <span className="w-6 text-center text-sm tabular-nums">{item.qty}</span>
-                    <button
-                      aria-label="Increase quantity"
-                      className="p-2 disabled:opacity-30"
-                      disabled={item.qty >= item.maxQty}
-                      onClick={() => setQty(item.slug, item.qty + 1)}
-                    >
-                      <Plus className="size-3.5" />
-                    </button>
-                  </div>
-                ) : (
-                  <span className="text-xs font-semibold uppercase tracking-wide text-gold-600">One of a kind</span>
-                )}
+                <span className="text-xs font-semibold uppercase tracking-wide text-gold-600">One of a kind</span>
                 <button
                   onClick={() => remove(item.slug)}
                   className="flex items-center gap-1 text-sm text-ink/50 hover:text-red-600"
@@ -80,21 +65,37 @@ export function CartView() {
       </ul>
 
       <aside className="h-fit space-y-5 rounded-3xl border border-ink/10 bg-white p-6 lg:sticky lg:top-28">
-        <FreeShippingMeter subtotal={subtotal} />
+        <FreeShippingMeter subtotalCents={quote.subtotalCents} maxListCents={quote.maxListCents} />
+        <BundleSummary items={items} quote={quote} />
         <dl className="space-y-2 border-t border-ink/10 pt-5 text-sm">
-          <div className="flex justify-between">
-            <dt className="text-ink/60">Subtotal</dt>
-            <dd className="font-medium">{formatPrice(subtotal)}</dd>
-          </div>
-          <div className="flex justify-between">
-            <dt className="text-ink/60">Shipping</dt>
-            <dd className="font-medium">{shipping === 0 ? "Free" : `From ${formatPrice(shipping)}`}</dd>
-          </div>
+          {quote.savingsCents > 0 && (
+            <div className="flex justify-between">
+              <dt className="text-ink/60">Cards at list price</dt>
+              <dd className="text-ink/50 line-through">{formatPrice(quote.listTotalCents / 100)}</dd>
+            </div>
+          )}
+          {quote.savingsCents > 0 && (
+            <div className="flex justify-between text-pine-700">
+              <dt>Bundle savings</dt>
+              <dd className="font-medium">-{formatPrice(quote.savingsCents / 100)}</dd>
+            </div>
+          )}
           <div className="flex justify-between border-t border-ink/10 pt-3 text-lg font-bold">
-            <dt>Estimated total</dt>
-            <dd>{formatPrice(subtotal + shipping)}</dd>
+            <dt>Subtotal</dt>
+            <dd>{formatPrice(subtotal)}</dd>
           </div>
         </dl>
+        <div className="rounded-xl bg-bone p-3 text-xs text-ink/70">
+          <p className="font-semibold text-ink">Shipping options at checkout</p>
+          <ul className="mt-1 space-y-0.5">
+            {options.map((o) => (
+              <li key={o.code} className="flex justify-between gap-3">
+                <span>{o.displayName.replace(/ \(free\)$/, "")}</span>
+                <span className="font-medium">{o.amountCents === 0 ? "Free" : formatPrice(o.amountCents / 100)}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
         {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">{error}</p>}
         <button
           onClick={checkout}
@@ -107,6 +108,9 @@ export function CartView() {
         <ul className="space-y-2 text-xs text-ink/60">
           <li className="flex items-center gap-2">
             <Truck className="size-4 text-pine-600" /> Ships in {site.shipping.handlingDays}
+          </li>
+          <li className="flex items-center gap-2">
+            <PackageCheck className="size-4 text-pine-600" /> Local pickup is always free
           </li>
           <li className="flex items-center gap-2">
             <RotateCcw className="size-4 text-pine-600" /> {site.returns.days}-day returns

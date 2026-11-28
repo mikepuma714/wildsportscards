@@ -38,14 +38,8 @@ export function ProductCard({ card, priority = false }: { card: Card; priority?:
       <div className="absolute right-3 top-3 opacity-100 transition md:translate-y-1 md:opacity-0 md:group-hover:translate-y-0 md:group-hover:opacity-100">
         <AddToCartButton
           variant="compact"
-          item={{
-            slug: card.slug,
-            sku: card.sku,
-            title: card.title,
-            price: card.price,
-            image,
-            maxQty: card.quantity,
-          }}
+          soldOut={soldOut}
+          item={{ slug: card.slug, sku: card.sku, title: card.title, price: card.price, image }}
         />
       </div>
       <div className="mt-3 flex flex-1 flex-col gap-1.5 px-1">

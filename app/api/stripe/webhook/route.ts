@@ -44,27 +44,58 @@ export async function POST(req: Request) {
   return Response.json({ received: true });
 }
 
+/** Prefer the explicit SKU list; fall back to the bundle and leftover lists. */
+function skusFromSession(session: Stripe.Checkout.Session) {
+  const m = session.metadata ?? {};
+  const explicit = (m.skus ?? "").split(",").map((x) => x.trim()).filter(Boolean);
+  if (explicit.length) return explicit;
+  const fromParts = [...(m.bundle_skus ?? "").split(/[,+]/), ...(m.leftover_skus ?? "").split(",")];
+  return fromParts.map((x) => x.trim()).filter(Boolean);
+}
+
 /**
- * Must be idempotent: Stripe can deliver the same event more than once.
- * Every card is one-of-one, so a paid order archives each purchased product (active = false,
- * metadata.sold = "yes"). The site then shows the card as sold and drops it from listings.
+ * Must be idempotent: Stripe can deliver the same event more than once, and both
+ * checkout.session.completed and async_payment_succeeded can fire for one order.
  *
- * Still to build when going live: order confirmation email and a packing notification.
+ * Every card is one-of-one. A paid order deactivates each purchased product (active = false) and
+ * tags it sold, so the site shows it as Sold and no one else can buy it.
+ *
+ * Double-sell: two shoppers can both get a Checkout Session before either pays. If any card in a paid
+ * order was already taken by a different order (or archived by hand), the whole payment is refunded,
+ * because a bundle can't be split, and nothing is deactivated.
  */
 async function fulfillOrder(stripe: Stripe, sessionId: string) {
-  const lineItems = await stripe.checkout.sessions.listLineItems(sessionId, { expand: ["data.price.product"] });
+  const session = await stripe.checkout.sessions.retrieve(sessionId);
+  const skus = skusFromSession(session);
+  if (!skus.length) {
+    console.error(`[stripe] paid session ${sessionId} has no skus metadata; cannot mark cards sold`);
+    return;
+  }
 
-  for (const li of lineItems.data) {
-    const product = li.price?.product;
-    if (!product || typeof product === "string" || product.deleted) continue;
+  const products = await Promise.all(skus.map((sku) => stripe.products.retrieve(sku)));
+  const takenElsewhere = products.filter((p) => !p.active && p.metadata.sold_session !== sessionId);
 
-    if (product.metadata.sold === "yes" && product.metadata.sold_session && product.metadata.sold_session !== sessionId) {
-      // Two shoppers paid for the same one-of-one card. Refund one of them.
-      console.error(`[stripe] OVERSOLD: ${product.id} was already sold in ${product.metadata.sold_session}; also paid in ${sessionId}. Refund one order.`);
-      continue;
+  if (takenElsewhere.length) {
+    const paymentIntent = typeof session.payment_intent === "string" ? session.payment_intent : session.payment_intent?.id;
+    console.error(
+      `[stripe] OVERSOLD: ${takenElsewhere.map((p) => p.id).join(", ")} already sold; refunding session ${sessionId}`,
+    );
+    if (paymentIntent) {
+      try {
+        await stripe.refunds.create(
+          { payment_intent: paymentIntent, reason: "requested_by_customer", metadata: { oversold: takenElsewhere.map((p) => p.id).join(","), session: sessionId } },
+          { idempotencyKey: `oversold-refund-${sessionId}` },
+        );
+      } catch (err) {
+        // Already refunded (a redelivered event after the idempotency window) is fine; anything else needs a human.
+        console.error(`[stripe] refund for oversold session ${sessionId} failed: ${(err as Error).message}`);
+      }
     }
-    if (!product.active && product.metadata.sold === "yes") continue;
+    return;
+  }
 
+  for (const product of products) {
+    if (!product.active) continue; // already deactivated by this same session
     await stripe.products.update(product.id, {
       active: false,
       metadata: { sold: "yes", sold_session: sessionId, sold_at: new Date().toISOString() },
