@@ -5,7 +5,7 @@ import { site } from "@/lib/site";
 
 export const metadata: Metadata = {
   title: "About Wild Sports Cards",
-  description: `Meet ${site.name}: collectors selling graded and raw sports cards with honest descriptions, real photos, and fast, secure shipping.`,
+  description: `Meet ${site.name}: collectors selling MLB and NFL cards with honest descriptions, real photos, and fast, secure shipping.`,
   alternates: { canonical: "/about" },
 };
 
@@ -26,7 +26,7 @@ export default function AboutPage() {
       <h2>What we stand for</h2>
       <ul>
         <li>
-          <strong>Real photos.</strong> Every card is photographed front and back. The card you see is the card you get.
+          <strong>Real photos.</strong> Every listing shows the exact card you will receive.
         </li>
         <li>
           <strong>Honest condition.</strong> We describe raw cards conservatively and list the cert number on every slab.
@@ -41,10 +41,9 @@ export default function AboutPage() {
       </ul>
       <h2>What we sell</h2>
       <p>
-        Graded and raw cards across <Link href="/sports/baseball">baseball</Link>,{" "}
-        <Link href="/sports/basketball">basketball</Link>, <Link href="/sports/football">football</Link>,{" "}
-        <Link href="/sports/hockey">hockey</Link>, and <Link href="/sports/soccer">soccer</Link>, with a focus on rookie
-        cards, autographs, and low-numbered parallels.
+        We sell <Link href="/nfl">NFL</Link> and <Link href="/mlb">MLB</Link> cards only, organized by team so you can
+        go straight to your favorite franchise. Look for rookie cards, autographs, and low-numbered parallels of the
+        players you follow.
       </p>
       <h2>We buy cards too</h2>
       <p>

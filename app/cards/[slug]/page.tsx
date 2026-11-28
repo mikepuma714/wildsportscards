@@ -16,7 +16,8 @@ import { cardImage, cardImages } from "@/lib/images";
 import { getAllCards, getCardBySlug, getRelatedCards, gradeLabel } from "@/lib/inventory";
 import { productJsonLd } from "@/lib/jsonld";
 import { site } from "@/lib/site";
-import { sportInfo } from "@/lib/sports";
+import { leagueInfo } from "@/lib/leagues";
+import { getTeam } from "@/lib/teams";
 import type { Card } from "@/lib/types";
 
 export async function generateStaticParams() {
@@ -68,7 +69,8 @@ async function CardContent({ params }: Pick<PageProps<"/cards/[slug]">, "params"
   const card = await getCardBySlug(slug);
   if (!card) notFound();
   const related = await getRelatedCards(card, 4);
-  const info = sportInfo[card.sport];
+  const info = leagueInfo[card.league];
+  const team = getTeam(card.league, card.teamSlug);
   const soldOut = card.quantity <= 0;
   const cartItem = {
     slug: card.slug,
@@ -85,7 +87,8 @@ async function CardContent({ params }: Pick<PageProps<"/cards/[slug]">, "params"
       <div className="container-page pt-8 pb-16 lg:pb-8">
         <Breadcrumbs
           items={[
-            { name: info.headline, href: `/sports/${card.sport}` },
+            { name: info.headline, href: `/${card.league}` },
+            ...(team ? [{ name: team.name, href: `/${card.league}/${team.slug}` }] : []),
             { name: card.player, href: `/players/${slugify(card.player)}` },
             { name: card.title, href: `/cards/${card.slug}` },
           ]}
@@ -97,7 +100,7 @@ async function CardContent({ params }: Pick<PageProps<"/cards/[slug]">, "params"
             <p className="mt-3 text-center text-xs text-ink/50">
               {card.images.length
                 ? "Actual photos of the exact card you'll receive."
-                : "Placeholder artwork. Real front and back photos will appear here."}
+                : "Photos coming soon."}
             </p>
           </div>
 
@@ -110,7 +113,15 @@ async function CardContent({ params }: Pick<PageProps<"/cards/[slug]">, "params"
               <Link href={`/players/${slugify(card.player)}`} className="font-semibold text-pine-700 hover:underline">
                 {card.player}
               </Link>{" "}
-              · {card.team} · SKU {card.sku}
+              ·{" "}
+              {team ? (
+                <Link href={`/${card.league}/${team.slug}`} className="hover:text-pine-700 hover:underline">
+                  {card.team}
+                </Link>
+              ) : (
+                card.team
+              )}{" "}
+              · SKU {card.sku}
             </p>
 
             <div className="mt-6 flex items-baseline gap-3">
@@ -126,7 +137,7 @@ async function CardContent({ params }: Pick<PageProps<"/cards/[slug]">, "params"
             </div>
             <p className={`mt-2 text-sm font-medium ${soldOut ? "text-red-600" : "text-pine-700"}`}>
               {soldOut
-                ? "Sold out. Check out similar cards below."
+                ? "This card has sold. Check out similar cards below."
                 : card.quantity === 1
                   ? "Only 1 available. This is the exact card pictured."
                   : `${card.quantity} in stock`}
@@ -239,7 +250,7 @@ function detailRows(card: Card): [string, string][] {
   const rows: [string, string | undefined][] = [
     ["Player", card.player],
     ["Team", card.team],
-    ["Sport", sportInfo[card.sport].name],
+    ["League", leagueInfo[card.league].name],
     ["Year", String(card.year)],
     ["Manufacturer", card.brand],
     ["Set", card.set],

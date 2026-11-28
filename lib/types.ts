@@ -1,5 +1,5 @@
-export const SPORTS = ["baseball", "basketball", "football", "hockey", "soccer"] as const;
-export type Sport = (typeof SPORTS)[number];
+export const LEAGUES = ["mlb", "nfl"] as const;
+export type League = (typeof LEAGUES)[number];
 
 export const GRADERS = ["PSA", "BGS", "SGC", "CGC"] as const;
 export type Grader = (typeof GRADERS)[number];
@@ -9,8 +9,11 @@ export type Card = {
   slug: string;
   title: string;
   player: string;
+  /** Display name, e.g. "Buffalo Bills". */
   team: string;
-  sport: Sport;
+  /** URL slug, e.g. "buffalo-bills". Matches `lib/teams.ts`. */
+  teamSlug: string;
+  league: League;
   year: number;
   brand: string;
   set: string;
@@ -28,19 +31,24 @@ export type Card = {
   rawCondition?: string;
   price: number;
   compareAtPrice?: number;
+  /** 0 means sold. Stripe-sourced cards are one-of-one (1 or 0). */
   quantity: number;
   images: string[];
   description: string;
   featured: boolean;
   listedAt: string;
   tags: string[];
+  /** Set when the card comes from Stripe; checkout uses these. */
+  stripeProductId?: string;
+  stripePriceId?: string;
 };
 
 export type SortKey = "newest" | "price-asc" | "price-desc" | "year-desc" | "year-asc";
 
 export type CardFilters = {
   q?: string;
-  sport?: Sport;
+  league?: League;
+  team?: string;
   player?: string;
   graded?: "graded" | "raw";
   grader?: Grader;

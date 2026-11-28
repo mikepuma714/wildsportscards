@@ -2,45 +2,71 @@ import Link from "next/link";
 import { Check } from "lucide-react";
 import { filterCards } from "@/lib/inventory";
 import { hrefWith } from "@/lib/inventory/filters";
-import { sportList } from "@/lib/sports";
+import { leagueList } from "@/lib/leagues";
+import { teamsForLeague } from "@/lib/teams";
 import { GRADERS, type Card, type CardFilters } from "@/lib/types";
 
 const PRICE_BANDS = [
-  { label: "Under $25", min: undefined, max: 25 },
+  { label: "Under $5", min: undefined, max: 5 },
+  { label: "$5 – $25", min: 5, max: 25 },
   { label: "$25 – $100", min: 25, max: 100 },
   { label: "$100 – $500", min: 100, max: 500 },
-  { label: "$500 – $1,000", min: 500, max: 1000 },
-  { label: "$1,000+", min: 1000, max: undefined },
+  { label: "$500+", min: 500, max: undefined },
 ];
 
 type Props = {
   base: string;
   filters: CardFilters;
   cards: Card[];
-  hideSport?: boolean;
+  hideLeague?: boolean;
+  hideTeam?: boolean;
 };
 
-export function FilterSidebar({ base, filters, cards, hideSport }: Props) {
+export function FilterSidebar({ base, filters, cards, hideLeague, hideTeam }: Props) {
   const counter = (omit: Partial<CardFilters>) => {
     const pool = filterCards(cards, { ...filters, ...omit });
     return (pred: (c: Card) => boolean) => pool.filter(pred).length;
   };
-  const sportCount = counter({ sport: undefined });
+  const leagueCount = counter({ league: undefined, team: undefined });
+  const teamCount = counter({ team: undefined });
+  const visibleTeams = (filters.league ? teamsForLeague(filters.league) : leagueList.flatMap((l) => teamsForLeague(l.slug)))
+    .map((t) => ({ team: t, count: teamCount((c) => c.league === t.league && c.teamSlug === t.slug) }))
+    .filter(({ team, count }) => count > 0 || filters.team === team.slug);
   const conditionCount = counter({ graded: undefined, grader: undefined });
   const graderCount = counter({ grader: undefined, graded: undefined });
   const priceCount = counter({ min: undefined, max: undefined });
 
   return (
     <div className="space-y-8">
-      {!hideSport && (
-        <FilterGroup title="Sport">
-          {sportList.map((s) => (
+      {!hideLeague && (
+        <FilterGroup title="League">
+          {leagueList.map((l) => (
             <FilterLink
-              key={s.slug}
-              href={hrefWith(base, filters, { sport: filters.sport === s.slug ? undefined : s.slug })}
-              active={filters.sport === s.slug}
-              label={s.name}
-              count={sportCount((c) => c.sport === s.slug)}
+              key={l.slug}
+              href={hrefWith(base, filters, {
+                league: filters.league === l.slug ? undefined : l.slug,
+                team: undefined,
+              })}
+              active={filters.league === l.slug}
+              label={l.name}
+              count={leagueCount((c) => c.league === l.slug)}
+            />
+          ))}
+        </FilterGroup>
+      )}
+
+      {!hideTeam && visibleTeams.length > 0 && (
+        <FilterGroup title="Team" scroll>
+          {visibleTeams.map(({ team, count }) => (
+            <FilterLink
+              key={`${team.league}/${team.slug}`}
+              href={hrefWith(base, filters, {
+                team: filters.team === team.slug ? undefined : team.slug,
+                league: team.league,
+              })}
+              active={filters.team === team.slug}
+              label={team.name}
+              count={count}
             />
           ))}
         </FilterGroup>
@@ -119,11 +145,11 @@ export function FilterSidebar({ base, filters, cards, hideSport }: Props) {
   );
 }
 
-function FilterGroup({ title, children }: { title: string; children: React.ReactNode }) {
+function FilterGroup({ title, children, scroll }: { title: string; children: React.ReactNode; scroll?: boolean }) {
   return (
     <div>
       <h3 className="mb-3 text-xs font-bold uppercase tracking-wider text-ink/50">{title}</h3>
-      <ul className="space-y-1">{children}</ul>
+      <ul className={`space-y-1 ${scroll ? "max-h-64 overflow-y-auto pr-1" : ""}`}>{children}</ul>
     </div>
   );
 }

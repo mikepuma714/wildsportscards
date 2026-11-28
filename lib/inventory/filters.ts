@@ -1,4 +1,4 @@
-import { GRADERS, SPORTS, type CardFilters, type Grader, type SortKey, type Sport } from "../types";
+import { GRADERS, LEAGUES, type CardFilters, type Grader, type League, type SortKey } from "../types";
 
 export type RawParams = Record<string, string | string[] | undefined>;
 
@@ -8,13 +8,14 @@ const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v
 const num = (v?: string) => (v && Number.isFinite(Number(v)) ? Number(v) : undefined);
 
 export function parseFilters(params: RawParams): CardFilters {
-  const sport = first(params.sport);
+  const league = first(params.league);
   const grader = first(params.grader)?.toUpperCase();
   const graded = first(params.graded);
   const sort = first(params.sort) as SortKey;
   return {
     q: first(params.q)?.trim() || undefined,
-    sport: SPORTS.includes(sport as Sport) ? (sport as Sport) : undefined,
+    league: LEAGUES.includes(league as League) ? (league as League) : undefined,
+    team: first(params.team) || undefined,
     player: first(params.player) || undefined,
     graded: graded === "graded" || graded === "raw" ? graded : undefined,
     grader: GRADERS.includes(grader as Grader) ? (grader as Grader) : undefined,
@@ -30,7 +31,8 @@ export function parseFilters(params: RawParams): CardFilters {
 export function toSearchParams(f: CardFilters) {
   const p = new URLSearchParams();
   if (f.q) p.set("q", f.q);
-  if (f.sport) p.set("sport", f.sport);
+  if (f.league) p.set("league", f.league);
+  if (f.team) p.set("team", f.team);
   if (f.player) p.set("player", f.player);
   if (f.graded) p.set("graded", f.graded);
   if (f.grader) p.set("grader", f.grader);
@@ -49,7 +51,7 @@ export function hrefWith(base: string, current: CardFilters, patch: Partial<Card
 }
 
 export function activeFilterCount(f: CardFilters) {
-  return [f.q, f.sport, f.player, f.graded, f.grader, f.rookie, f.autograph, f.numbered, f.min ?? f.max].filter(
+  return [f.q, f.league, f.team, f.player, f.graded, f.grader, f.rookie, f.autograph, f.numbered, f.min ?? f.max].filter(
     Boolean,
   ).length;
 }

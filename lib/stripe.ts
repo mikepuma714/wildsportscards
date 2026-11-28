@@ -10,7 +10,12 @@ export function isStripeConfigured() {
 export function getStripe() {
   const key = process.env.STRIPE_SECRET_KEY;
   if (!key) throw new Error("STRIPE_SECRET_KEY is not set");
-  client ??= new Stripe(key);
+  // STRIPE_API_HOST is for local development only: it points the SDK at a mock Stripe server (see .env.example).
+  const host = process.env.STRIPE_API_HOST;
+  client ??= new Stripe(
+    key,
+    host ? { host, port: process.env.STRIPE_API_PORT ?? "12111", protocol: "http" } : undefined,
+  );
   return client;
 }
 

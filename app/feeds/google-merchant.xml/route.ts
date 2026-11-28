@@ -1,7 +1,7 @@
 import { cardImages } from "@/lib/images";
 import { getAllCards } from "@/lib/inventory";
 import { absoluteUrl, site } from "@/lib/site";
-import { sportInfo } from "@/lib/sports";
+import { leagueInfo } from "@/lib/leagues";
 
 const escape = (s: string) =>
   s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -27,7 +27,7 @@ export async function GET() {
       <g:brand>${escape(c.brand)}</g:brand>
       <g:identifier_exists>no</g:identifier_exists>
       <g:google_product_category>Arts &amp; Entertainment &gt; Hobbies &amp; Creative Arts &gt; Collectibles &gt; Sports Collectibles</g:google_product_category>
-      <g:product_type>Sports Cards &gt; ${escape(sportInfo[c.sport].name)} Cards</g:product_type>
+      <g:product_type>Sports Cards &gt; ${escape(leagueInfo[c.league].name)} Cards &gt; ${escape(c.team)}</g:product_type>
       <g:custom_label_0>${c.grader ? `${c.grader} ${c.grade}` : "Raw"}</g:custom_label_0>
       <g:custom_label_1>${c.rookie ? "Rookie" : "Veteran"}</g:custom_label_1>
       <g:custom_label_2>${escape(c.player)}</g:custom_label_2>

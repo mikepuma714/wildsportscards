@@ -9,7 +9,7 @@ import { JsonLd } from "@/components/json-ld";
 import { ProductGrid } from "@/components/product/product-card";
 import { getAllPosts, getPost } from "@/lib/blog";
 import { formatDate } from "@/lib/format";
-import { getCardsByPlayer, getCardsBySport, getFeaturedCards } from "@/lib/inventory";
+import { getCardsByPlayer, getCardsByLeague, getFeaturedCards } from "@/lib/inventory";
 import { articleJsonLd, faqJsonLd } from "@/lib/jsonld";
 
 export async function generateStaticParams() {
@@ -52,8 +52,8 @@ async function PostContent({ params }: Pick<PageProps<"/blog/[slug]">, "params">
   const shopCards = (
     post.player
       ? await getCardsByPlayer(post.player)
-      : post.sport
-        ? await getCardsBySport(post.sport)
+      : post.league
+        ? await getCardsByLeague(post.league)
         : await getFeaturedCards(4)
   )
     .filter((c) => c.quantity > 0)

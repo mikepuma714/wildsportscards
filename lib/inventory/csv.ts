@@ -1,5 +1,7 @@
 import { GRADERS, type Grader } from "../types";
-import { isSport, type CardInput } from "./normalize";
+import { slugify } from "../format";
+import { LEAGUES, type League } from "../types";
+import type { CardInput } from "./normalize";
 
 export function parseCsv(text: string): Record<string, string>[] {
   const rows: string[][] = [];
@@ -57,9 +59,9 @@ const num = (v?: string) => {
 };
 
 export function rowToCard(r: Record<string, string>): CardInput | null {
-  const sport = r.sport?.toLowerCase();
+  const league = (r.league ?? r.sport)?.toLowerCase() as League | undefined;
   const price = num(r.price);
-  if (!r.sku || !r.player || !sport || !isSport(sport) || price === undefined) return null;
+  if (!r.sku || !r.player || !league || !LEAGUES.includes(league) || price === undefined) return null;
   const grader = r.grader?.toUpperCase();
 
   return {
@@ -68,7 +70,8 @@ export function rowToCard(r: Record<string, string>): CardInput | null {
     title: r.title || undefined,
     player: r.player,
     team: r.team ?? "",
-    sport,
+    teamSlug: r.team_slug || slugify(r.team ?? ""),
+    league,
     year: num(r.year) ?? new Date().getFullYear(),
     brand: r.brand ?? "",
     set: r.set ?? "",

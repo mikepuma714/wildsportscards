@@ -9,7 +9,7 @@ export const site = {
   ).replace(/\/$/, ""),
   tagline: "Untamed hits. Honest grades. Fast shipping.",
   description:
-    "Wild Sports Cards is an online sports card shop selling graded and raw baseball, basketball, football, hockey, and soccer cards — rookies, autographs, numbered parallels, and PSA, BGS, and SGC slabs, photographed front and back and shipped fast in secure packaging.",
+    "Wild Sports Cards is an online sports card shop selling MLB and NFL cards for every team — rookies, numbered parallels, autographs, and star players — photographed and shipped fast in secure packaging.",
   email: "hello@wildsportscards.com",
   phone: "",
   logo: "/logo.jpg",

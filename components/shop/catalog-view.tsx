@@ -4,7 +4,8 @@ import { Search, SlidersHorizontal, X } from "lucide-react";
 import { ProductGrid } from "@/components/product/product-card";
 import { filterCards } from "@/lib/inventory";
 import { activeFilterCount, hrefWith } from "@/lib/inventory/filters";
-import { sportInfo } from "@/lib/sports";
+import { leagueInfo } from "@/lib/leagues";
+import { teams } from "@/lib/teams";
 import type { Card, CardFilters } from "@/lib/types";
 import { FilterSidebar } from "./filter-sidebar";
 import { SortSelect } from "./sort-select";
@@ -13,19 +14,20 @@ type Props = {
   base: string;
   cards: Card[];
   filters: CardFilters;
-  hideSport?: boolean;
+  hideLeague?: boolean;
+  hideTeam?: boolean;
 };
 
-export function CatalogView({ base, cards, filters, hideSport }: Props) {
+export function CatalogView({ base, cards, filters, hideLeague, hideTeam }: Props) {
   const results = filterCards(cards, filters);
-  const chips = activeChips(base, filters, hideSport);
+  const chips = activeChips(base, filters, hideLeague, hideTeam);
   const activeCount = activeFilterCount(filters);
 
   return (
     <div className="grid gap-10 lg:grid-cols-[240px_1fr]">
       <aside className="hidden lg:block">
         <div className="sticky top-28">
-          <FilterSidebar base={base} filters={filters} cards={cards} hideSport={hideSport} />
+          <FilterSidebar base={base} filters={filters} cards={cards} hideLeague={hideLeague} hideTeam={hideTeam} />
         </div>
       </aside>
 
@@ -62,7 +64,7 @@ export function CatalogView({ base, cards, filters, hideSport }: Props) {
                 )}
               </summary>
               <div className="absolute right-0 z-30 mt-2 max-h-[70vh] w-72 overflow-y-auto rounded-2xl border border-ink/10 bg-white p-5 shadow-2xl">
-                <FilterSidebar base={base} filters={filters} cards={cards} hideSport={hideSport} />
+                <FilterSidebar base={base} filters={filters} cards={cards} hideLeague={hideLeague} hideTeam={hideTeam} />
               </div>
             </details>
             <Suspense>
@@ -112,10 +114,13 @@ export function CatalogView({ base, cards, filters, hideSport }: Props) {
   );
 }
 
-function activeChips(base: string, f: CardFilters, hideSport?: boolean) {
+function activeChips(base: string, f: CardFilters, hideLeague?: boolean, hideTeam?: boolean) {
   const chips: { label: string; href: string }[] = [];
   if (f.q) chips.push({ label: `“${f.q}”`, href: hrefWith(base, f, { q: undefined }) });
-  if (f.sport && !hideSport) chips.push({ label: sportInfo[f.sport].name, href: hrefWith(base, f, { sport: undefined }) });
+  if (f.league && !hideLeague)
+    chips.push({ label: leagueInfo[f.league].name, href: hrefWith(base, f, { league: undefined, team: undefined }) });
+  const team = f.team ? teams.find((t) => t.slug === f.team) : undefined;
+  if (team && !hideTeam) chips.push({ label: team.name, href: hrefWith(base, f, { team: undefined }) });
   if (f.graded) chips.push({ label: f.graded === "graded" ? "Graded" : "Raw", href: hrefWith(base, f, { graded: undefined, grader: undefined }) });
   if (f.grader) chips.push({ label: f.grader, href: hrefWith(base, f, { grader: undefined }) });
   if (f.rookie) chips.push({ label: "Rookies", href: hrefWith(base, f, { rookie: false }) });

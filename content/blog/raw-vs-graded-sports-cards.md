@@ -68,7 +68,7 @@ For lower-value base cards, keeping them raw is often the smarter move.
 
 ## Our approach
 
-Every raw card at Wild Sports Cards is photographed **front and back** in high resolution so you can judge centering and condition yourself. We describe raw cards honestly and never call a card "gem mint" unless a grader has.
+Every raw card at Wild Sports Cards is photographed so you can judge centering and condition yourself, and the condition we list is a conservative estimate. We describe raw cards honestly and never call a card "gem mint" unless a grader has.
 
 - [Shop raw cards](/shop?graded=raw)
 - [Shop graded slabs](/shop?graded=graded)

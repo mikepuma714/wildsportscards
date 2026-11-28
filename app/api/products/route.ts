@@ -1,15 +1,16 @@
 import { filterCards, getAllCards, INVENTORY_REVALIDATE_SECONDS } from "@/lib/inventory";
 import { cardImages } from "@/lib/images";
 import { absoluteUrl, site } from "@/lib/site";
-import { SPORTS, type Sport } from "@/lib/types";
+import { LEAGUES, type League } from "@/lib/types";
 
 /** Public, machine-readable catalog for shopping agents, LLMs, and integrations. */
 export async function GET(req: Request) {
   const params = new URL(req.url).searchParams;
-  const sport = params.get("sport");
+  const league = params.get("league");
   const cards = filterCards(await getAllCards(), {
     q: params.get("q") ?? undefined,
-    sport: SPORTS.includes(sport as Sport) ? (sport as Sport) : undefined,
+    league: LEAGUES.includes(league as League) ? (league as League) : undefined,
+    team: params.get("team") ?? undefined,
   });
 
   return Response.json(
@@ -28,9 +29,10 @@ export async function GET(req: Request) {
         compareAtPrice: c.compareAtPrice ?? null,
         availability: c.quantity > 0 ? "in_stock" : "sold_out",
         quantity: c.quantity,
-        sport: c.sport,
-        player: c.player,
+        league: c.league,
         team: c.team,
+        teamSlug: c.teamSlug,
+        player: c.player,
         year: c.year,
         brand: c.brand,
         set: c.set,

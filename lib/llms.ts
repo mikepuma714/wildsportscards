@@ -3,7 +3,8 @@ import { storeFaqs } from "./faqs";
 import { formatPrice } from "./format";
 import { getAllCards, getPlayers } from "./inventory";
 import { absoluteUrl, site } from "./site";
-import { sportList } from "./sports";
+import { leagueList } from "./leagues";
+import { teamsForLeague } from "./teams";
 import type { Card } from "./types";
 
 function cardLine(c: Card) {
@@ -18,7 +19,7 @@ function policies() {
 - Shipping: ships within ${site.shipping.handlingDays} with tracking to ${site.shipping.countries.join(" and ")}. Standard tracked shipping ${formatPrice(site.shipping.standardRate)}, free over ${formatPrice(site.shipping.freeThreshold)}. Priority insured shipping ${formatPrice(site.shipping.priorityRate)}.
 - Returns: accepted within ${site.returns.days} days of delivery in original condition.
 - Payments: secure checkout by Stripe (credit/debit cards, Apple Pay, Google Pay, Link).
-- Authenticity: every graded card lists grader and certification number; every card is photographed front and back.
+- Authenticity: every graded card lists grader and certification number; every listing is photographed.
 - Contact: ${site.email}`;
 }
 
@@ -30,12 +31,17 @@ export async function buildLlmsTxt() {
 
 > ${site.description}
 
-${site.name} is an online sports card store. It currently has ${inStock.length} cards in stock. Prices are in USD. Inventory updates frequently; the live catalog is available as JSON at ${absoluteUrl("/api/products")} (supports ?q= and ?sport= filters).
+${site.name} is an online sports card store. It sells MLB and NFL cards only, organized by league and team, and currently has ${inStock.length} cards in stock. Prices are in USD. Inventory updates frequently; the live catalog is available as JSON at ${absoluteUrl("/api/products")} (supports ?q=, ?league=mlb|nfl and ?team= filters).
 
 ## Shop
 
-- [All cards](${absoluteUrl("/shop")}): full catalog with filters for sport, grade, rookie cards, autographs, numbered parallels, and price
-${sportList.map((s) => `- [${s.name} cards](${absoluteUrl(`/sports/${s.slug}`)}): ${s.intro}`).join("\n")}
+- [All cards](${absoluteUrl("/shop")}): full catalog with filters for league, team, grade, rookie cards, autographs, numbered parallels, and price
+${leagueList.map((l) => `- [${l.name} cards](${absoluteUrl(`/${l.slug}`)}): ${l.intro}`).join("\n")}
+${leagueList
+  .flatMap((l) => teamsForLeague(l.slug))
+  .filter((t) => inStock.some((c) => c.league === t.league && c.teamSlug === t.slug))
+  .map((t) => `- [${t.name} cards](${absoluteUrl(`/${t.league}/${t.slug}`)}): ${inStock.filter((c) => c.league === t.league && c.teamSlug === t.slug).length} in stock`)
+  .join("\n")}
 - [Shop by player](${absoluteUrl("/players")}): ${players.map((p) => p.name).join(", ")}
 
 ## Featured inventory
@@ -72,9 +78,9 @@ ${policies()}
 export async function buildLlmsFullTxt() {
   const [cards, posts] = await Promise.all([getAllCards(), getAllPosts()]);
 
-  const catalog = sportList
+  const catalog = leagueList
     .map((s) => {
-      const list = cards.filter((c) => c.sport === s.slug);
+      const list = cards.filter((c) => c.league === s.slug);
       if (!list.length) return "";
       return `### ${s.name} cards\n\n${list
         .map(

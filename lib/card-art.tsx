@@ -1,7 +1,15 @@
 import fs from "node:fs/promises";
 import path from "node:path";
 import { gradeLabel } from "./inventory/normalize";
-import { sportInfo } from "./sports";
+import { leagueInfo } from "./leagues";
+import { getTeam } from "./teams";
+
+/** Mixes a #rrggbb color toward black. satori does not support color-mix(). */
+function darken(hex: string, amount: number) {
+  const n = parseInt(hex.slice(1), 16);
+  const ch = (shift: number) => Math.round(((n >> shift) & 255) * (1 - amount));
+  return `rgb(${ch(16)}, ${ch(8)}, ${ch(0)})`;
+}
 import type { Card, Grader } from "./types";
 
 export const CARD_ART_SIZE = { width: 600, height: 840 };
@@ -52,7 +60,8 @@ function initials(name: string) {
 }
 
 function CardFace({ card, width, height }: { card: Card; width: number; height: number }) {
-  const [c1, c2] = sportInfo[card.sport].colors;
+  const team = getTeam(card.league, card.teamSlug);
+  const [c1, c2] = team ? [team.colors[0], darken(team.colors[0], 0.6)] : leagueInfo[card.league].colors;
   const pad = Math.round(width * 0.035);
   const scale = width / 500;
   const lastName = card.player.split(" ").slice(-1)[0].toUpperCase();

@@ -1,6 +1,6 @@
 import { slugify } from "../format";
-import { sportInfo } from "../sports";
-import type { Card, Grader, Sport } from "../types";
+import { leagueInfo } from "../leagues";
+import type { Card, Grader } from "../types";
 
 export type CardInput = Omit<Card, "slug" | "title" | "description" | "tags" | "images" | "featured"> & {
   slug?: string;
@@ -46,12 +46,12 @@ export function buildTitle(c: CardInput) {
 }
 
 export function buildDescription(c: CardInput) {
-  const sport = sportInfo[c.sport];
+  const league = leagueInfo[c.league];
   const parts: string[] = [];
   parts.push(
     `${c.year} ${c.brand} ${c.set} ${c.player}${c.variant ? ` ${c.variant}` : ""} card #${c.cardNumber}${
       c.rookie ? ", an official rookie card (RC)" : ""
-    } featuring the ${c.team} ${sport.league} ${c.rookie ? "rookie" : "star"}.`,
+    } featuring the ${c.team} ${league.name} ${c.rookie ? "rookie" : "star"}.`,
   );
   if (c.printRun) {
     parts.push(
@@ -69,10 +69,10 @@ export function buildDescription(c: CardInput) {
     );
   } else {
     parts.push(
-      `Ungraded (raw) card in ${c.rawCondition ?? "Near Mint or better"} condition, pulled from pack and stored in a penny sleeve and top loader.`,
+      `Ungraded (raw) card in ${c.rawCondition ?? "Near Mint or better"} condition, shipped in a penny sleeve and top loader.`,
     );
   }
-  parts.push("Photographed front and back. Ships within 1–2 business days in secure, tracked packaging.");
+  parts.push("Ships within 1–2 business days in secure, tracked packaging.");
   return parts.join(" ");
 }
 
@@ -80,7 +80,8 @@ export function buildTags(c: CardInput) {
   return Array.from(
     new Set(
       [
-        c.sport,
+        c.league,
+        c.teamSlug.replace(/-/g, " "),
         c.player,
         c.team,
         c.brand,
@@ -111,8 +112,4 @@ export function normalizeCard(c: CardInput): Card {
     images: c.images ?? [],
     featured: c.featured ?? false,
   };
-}
-
-export function isSport(value: string): value is Sport {
-  return value in sportInfo;
 }

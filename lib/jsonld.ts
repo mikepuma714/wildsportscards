@@ -2,7 +2,7 @@ import type { Faq, Post } from "./blog";
 import { cardImages } from "./images";
 import { gradeLabel } from "./inventory/normalize";
 import { absoluteUrl, site } from "./site";
-import { sportInfo } from "./sports";
+import { leagueInfo, leagueList } from "./leagues";
 import type { Card } from "./types";
 
 type Json = Record<string, unknown>;
@@ -65,7 +65,7 @@ export function organizationJsonLd(): Json {
       "PSA graded cards",
       "rookie cards",
       "autographed cards",
-      ...Object.values(sportInfo).map((s) => `${s.name.toLowerCase()} cards`),
+      ...leagueList.flatMap((l) => [`${l.name} cards`, `${l.sport} cards`]),
     ],
   };
 }
@@ -88,7 +88,8 @@ export function websiteJsonLd(): Json {
 
 export function productJsonLd(card: Card): Json {
   const props: [string, string | number | undefined][] = [
-    ["Sport", sportInfo[card.sport].name],
+    ["League", leagueInfo[card.league].name],
+    ["Sport", leagueInfo[card.league].sport],
     ["Player", card.player],
     ["Team", card.team],
     ["Year", card.year],
@@ -118,7 +119,7 @@ export function productJsonLd(card: Card): Json {
     url: absoluteUrl(`/cards/${card.slug}`),
     image: cardImages(card).map((src) => absoluteUrl(src)),
     brand: { "@type": "Brand", name: card.brand },
-    category: `Collectibles > Trading Cards > Sports Cards > ${sportInfo[card.sport].name} Cards`,
+    category: `Collectibles > Trading Cards > Sports Cards > ${leagueInfo[card.league].name} Cards`,
     releaseDate: String(card.year),
     keywords: card.tags.join(", "),
     additionalProperty: props

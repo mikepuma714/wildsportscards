@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { site } from "@/lib/site";
-import { sportList } from "@/lib/sports";
+import { leagueList } from "@/lib/leagues";
 import { NewsletterForm } from "@/components/newsletter-form";
 
 const YEAR = new Date().getFullYear();
@@ -19,8 +19,12 @@ const columns = [
     ],
   },
   {
-    title: "Sports",
-    links: sportList.map((s) => ({ href: `/sports/${s.slug}`, label: `${s.name} Cards` })),
+    title: "Leagues",
+    links: [
+      ...leagueList.map((l) => ({ href: `/${l.slug}`, label: `${l.name} Cards by Team` })),
+      { href: "/shop?league=nfl", label: "All NFL Cards" },
+      { href: "/shop?league=mlb", label: "All MLB Cards" },
+    ],
   },
   {
     title: "Help",

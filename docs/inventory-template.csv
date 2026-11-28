@@ -1,3 +1,3 @@
-sku,player,team,sport,year,brand,set,card_number,variant,print_run,serial_number,rookie,autograph,memorabilia,grader,grade,cert_number,raw_condition,price,compare_at_price,quantity,images,description,featured,listed_at,tags
-WSC-2001,Shohei Ohtani,Los Angeles Angels,baseball,2018,Topps,Chrome Update,HMT1,Refractor,,,yes,no,no,PSA,10,12345678,,899.00,,1,https://drive.google.com/file/d/FRONT_FILE_ID/view|https://drive.google.com/file/d/BACK_FILE_ID/view,,yes,2026-11-28,ohtani|refractor
-WSC-2002,Connor Bedard,Chicago Blackhawks,hockey,2023,Upper Deck,Series 1,201,Young Guns,,,yes,no,no,,,,Near Mint,129.99,149.99,1,,"Sharp corners, centered 55/45.",no,2026-11-28,young guns
+sku,player,league,team_slug,year,brand,set,card_number,variant,print_run,serial_number,rookie,autograph,memorabilia,grader,grade,cert_number,raw_condition,price,compare_at_price,quantity,images,description,featured,listed_at,tags
+WSC-2001,Josh Allen,nfl,buffalo-bills,2018,Panini,Prizm,205,Silver Prizm,,,yes,no,no,PSA,10,12345678,,2499.00,,1,https://drive.google.com/file/d/FRONT_FILE_ID/view|https://drive.google.com/file/d/BACK_FILE_ID/view,,yes,2026-11-28,josh allen|silver prizm
+WSC-2002,Aaron Judge,mlb,new-york-yankees,2022,Topps,Chrome,99,Refractor,,,no,no,no,,,,Near Mint,29.99,39.99,1,,"Sharp corners, centered 55/45.",no,2026-11-28,judge|refractor

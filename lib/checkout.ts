@@ -1,8 +1,16 @@
 import { getAllCards } from "./inventory";
 import { site } from "./site";
+import { getStripe } from "./stripe";
 import type { Card } from "./types";
 
-export type CheckoutLine = { card: Card; qty: number };
+export type CheckoutLine = {
+  card: Card;
+  qty: number;
+  /** Live Stripe price to charge, set by `verifyLiveStock` for Stripe-sourced cards. */
+  priceId?: string;
+  /** Live unit amount in cents, used for the shipping threshold. */
+  unitAmount?: number;
+};
 
 export type CheckoutRequestItem = { slug: string; qty: number };
 
@@ -34,6 +42,27 @@ export async function resolveCheckoutLines(items: CheckoutRequestItem[]) {
     }
   }
   return { lines, problems };
+}
+
+/**
+ * The inventory cache can be a few minutes stale, so right before creating a Checkout Session
+ * we ask Stripe whether each card is still for sale and what it currently costs.
+ */
+export async function verifyLiveStock(lines: CheckoutLine[]) {
+  const stripe = getStripe();
+  const results = await Promise.all(
+    lines.map(async (line): Promise<{ line?: CheckoutLine; problem?: string }> => {
+      if (!line.card.stripeProductId) return { line };
+      const product = await stripe.products.retrieve(line.card.stripeProductId, { expand: ["default_price"] });
+      const price = typeof product.default_price === "object" ? product.default_price : null;
+      if (!product.active || !price || price.unit_amount == null) return { problem: `${line.card.title} just sold.` };
+      return { line: { ...line, qty: 1, priceId: price.id, unitAmount: price.unit_amount } };
+    }),
+  );
+  return {
+    lines: results.flatMap((r) => (r.line ? [r.line] : [])),
+    problems: results.flatMap((r) => (r.problem ? [r.problem] : [])),
+  };
 }
 
 export function shippingFor(subtotal: number) {

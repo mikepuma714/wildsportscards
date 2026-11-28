@@ -20,7 +20,7 @@ const barlow = Barlow_Condensed({
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
   title: {
-    default: `${site.name} | Graded & Raw Sports Cards for Sale`,
+    default: `${site.name} | MLB & NFL Cards for Every Team`,
     template: `%s | ${site.name}`,
   },
   description: site.description,
@@ -28,14 +28,13 @@ export const metadata: Metadata = {
   keywords: [
     "sports cards for sale",
     "buy sports cards online",
-    "graded sports cards",
-    "PSA graded cards",
-    "rookie cards",
+    "MLB cards",
+    "NFL cards",
     "baseball cards",
-    "basketball cards",
     "football cards",
-    "hockey cards",
-    "soccer cards",
+    "rookie cards",
+    "numbered parallels",
+    "Buffalo Bills cards",
   ],
   alternates: {
     canonical: "/",
@@ -44,7 +43,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: "website",
     siteName: site.name,
-    title: `${site.name} | Graded & Raw Sports Cards for Sale`,
+    title: `${site.name} | MLB & NFL Cards for Every Team`,
     description: site.description,
     url: "/",
     images: [{ url: site.logo, width: 1024, height: 1024, alt: `${site.name} logo` }],

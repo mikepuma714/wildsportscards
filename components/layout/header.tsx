@@ -4,30 +4,32 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Menu, Search, ShoppingBag, X } from "lucide-react";
+import { ChevronDown, Menu, Search, ShoppingBag, X } from "lucide-react";
 import { useCart } from "@/components/cart/cart-context";
 import { site } from "@/lib/site";
+import { divisionsForLeague } from "@/lib/teams";
+import type { League } from "@/lib/types";
 
 const nav = [
   { href: "/shop", label: "Shop All" },
-  { href: "/sports/baseball", label: "Baseball" },
-  { href: "/sports/basketball", label: "Basketball" },
-  { href: "/sports/football", label: "Football" },
-  { href: "/sports/hockey", label: "Hockey" },
-  { href: "/sports/soccer", label: "Soccer" },
+  { href: "/nfl", label: "NFL", league: "nfl" as League },
+  { href: "/mlb", label: "MLB", league: "mlb" as League },
+  { href: "/players", label: "Players" },
   { href: "/blog", label: "Journal" },
 ];
 
 export function Header() {
   const { count, open, hydrated } = useCart();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [openLeague, setOpenLeague] = useState<League | null>(null);
   const [query, setQuery] = useState("");
   const pathname = usePathname();
   const router = useRouter();
 
   useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- close the mobile menu on navigation
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- close menus on navigation
     setMenuOpen(false);
+    setOpenLeague(null);
   }, [pathname]);
 
   function onSearch(e: React.FormEvent) {
@@ -40,7 +42,7 @@ export function Header() {
       <div className="bg-pine-950 text-center text-xs font-medium tracking-wide text-gold-200">
         <p className="container-page py-2">
           Free tracked shipping on orders over ${site.shipping.freeThreshold}
-          <span className="hidden sm:inline"> · Every card photographed front &amp; back</span>
+          <span className="hidden sm:inline"> · MLB &amp; NFL cards, every team, ships in 1–2 business days</span>
         </p>
       </div>
       <header className="sticky top-0 z-40 border-b border-ink/10 bg-white/90 backdrop-blur-md">
@@ -68,19 +70,35 @@ export function Header() {
             </span>
           </Link>
 
-          <nav className="ml-6 hidden items-center gap-1 lg:flex" aria-label="Primary">
+          <nav className="ml-6 hidden items-center gap-1 self-stretch lg:flex" aria-label="Primary">
             {nav.map((item) => {
               const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+              const league = item.league;
               return (
-                <Link
+                <div
                   key={item.href}
-                  href={item.href}
-                  className={`whitespace-nowrap rounded-full px-3 py-2 text-sm font-semibold transition ${
-                    active ? "bg-pine-50 text-pine-700" : "text-ink/70 hover:text-ink"
-                  }`}
+                  className="flex items-center self-stretch"
+                  onMouseEnter={() => league && setOpenLeague(league)}
+                  onMouseLeave={() => league && setOpenLeague(null)}
+                  onFocus={() => league && setOpenLeague(league)}
+                  onBlur={(e) => {
+                    if (league && !e.currentTarget.contains(e.relatedTarget)) setOpenLeague(null);
+                  }}
                 >
-                  {item.label}
-                </Link>
+                  <Link
+                    href={item.href}
+                    aria-haspopup={league ? "true" : undefined}
+                    aria-expanded={league ? openLeague === league : undefined}
+                    className={`whitespace-nowrap rounded-full px-3 py-2 text-sm font-semibold transition ${
+                      active || (league && openLeague === league)
+                        ? "bg-pine-50 text-pine-700"
+                        : "text-ink/70 hover:text-ink"
+                    }`}
+                  >
+                    {item.label}
+                  </Link>
+                  {league && openLeague === league && <TeamMenu league={league} />}
+                </div>
               );
             })}
           </nav>
@@ -128,20 +146,81 @@ export function Header() {
                 className="w-full rounded-full border border-ink/10 bg-bone px-4 py-3 text-sm outline-none focus:border-pine-500"
               />
             </form>
-            <nav className="container-page grid gap-1 py-4" aria-label="Mobile">
-              {nav.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className="rounded-xl px-3 py-3 font-display text-xl font-bold uppercase italic hover:bg-pine-50"
-                >
-                  {item.label}
-                </Link>
-              ))}
+            <nav className="container-page grid max-h-[70vh] gap-1 overflow-y-auto py-4" aria-label="Mobile">
+              {nav.map((item) =>
+                item.league ? (
+                  <details key={item.href} className="group">
+                    <summary className="flex cursor-pointer list-none items-center justify-between rounded-xl px-3 py-3 font-display text-xl font-bold uppercase italic hover:bg-pine-50 [&::-webkit-details-marker]:hidden">
+                      {item.label}
+                      <ChevronDown className="size-5 transition group-open:rotate-180" />
+                    </summary>
+                    <div className="space-y-4 px-3 pb-3 pt-1">
+                      <Link href={item.href} className="block text-sm font-semibold text-pine-700">
+                        All {item.label} cards →
+                      </Link>
+                      {divisionsForLeague(item.league).map((d) => (
+                        <div key={d.name}>
+                          <p className="text-xs font-bold uppercase tracking-wider text-ink/45">{d.name}</p>
+                          <ul className="mt-1 grid grid-cols-2 gap-x-3">
+                            {d.teams.map((t) => (
+                              <li key={t.slug}>
+                                <Link href={`/${t.league}/${t.slug}`} className="block py-1.5 text-sm text-ink/80">
+                                  {t.name}
+                                </Link>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      ))}
+                    </div>
+                  </details>
+                ) : (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className="rounded-xl px-3 py-3 font-display text-xl font-bold uppercase italic hover:bg-pine-50"
+                  >
+                    {item.label}
+                  </Link>
+                ),
+              )}
             </nav>
           </div>
         )}
       </header>
     </>
+  );
+}
+
+function TeamMenu({ league }: { league: League }) {
+  const divisions = divisionsForLeague(league);
+  return (
+    <div className="absolute inset-x-0 top-full border-b border-ink/10 bg-white shadow-xl">
+      <div className="container-page grid gap-x-8 gap-y-6 py-6 lg:grid-cols-4">
+        {divisions.map((d) => (
+          <div key={d.name}>
+            <p className="text-xs font-bold uppercase tracking-wider text-ink/45">{d.name}</p>
+            <ul className="mt-2 space-y-0.5">
+              {d.teams.map((t) => (
+                <li key={t.slug}>
+                  <Link
+                    href={`/${t.league}/${t.slug}`}
+                    className="flex items-center gap-2 rounded-md py-1 text-sm font-medium text-ink/80 transition hover:text-pine-700"
+                  >
+                    <span className="size-2.5 rounded-full" style={{ backgroundColor: t.colors[0] }} />
+                    {t.name}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+        <div className="flex items-end">
+          <Link href={`/${league}`} className="text-sm font-semibold text-pine-700 hover:underline">
+            All {league.toUpperCase()} cards →
+          </Link>
+        </div>
+      </div>
+    </div>
   );
 }

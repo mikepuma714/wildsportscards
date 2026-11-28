@@ -1,16 +1,24 @@
 import { cacheLife, cacheTag } from "next/cache";
 import { slugify } from "../format";
-import type { Card, CardFilters, Sport } from "../types";
+import { isStripeConfigured } from "../stripe";
+import type { Card, CardFilters, League } from "../types";
 import { parseCsv, rowToCard } from "./csv";
 import { normalizeCard, type CardInput } from "./normalize";
 import { sampleCards } from "./sample-data";
+import { loadStripeInputs } from "./stripe";
 
 export const INVENTORY_REVALIDATE_SECONDS = 300;
 
+/**
+ * Source order: Stripe products (production), then a published Google Sheet CSV,
+ * then built-in sample cards (local development only).
+ */
 async function loadInputs(): Promise<CardInput[]> {
-  const url = process.env.INVENTORY_CSV_URL;
-  if (!url) return sampleCards;
   try {
+    if (isStripeConfigured()) return await loadStripeInputs();
+
+    const url = process.env.INVENTORY_CSV_URL;
+    if (!url) return sampleCards;
     const res = await fetch(url);
     if (!res.ok) throw new Error(`Inventory fetch failed: ${res.status}`);
     const rows = parseCsv(await res.text());
@@ -18,7 +26,9 @@ async function loadInputs(): Promise<CardInput[]> {
     if (cards.length === 0) throw new Error("Inventory sheet returned no valid rows");
     return cards;
   } catch (error) {
-    console.error("[inventory] falling back to sample data:", error);
+    console.error("[inventory] failed to load inventory:", error);
+    // With Stripe configured, never show sample cards to real shoppers.
+    if (isStripeConfigured()) throw error;
     return sampleCards;
   }
 }
@@ -39,23 +49,40 @@ export async function getCardBySlug(slug: string) {
   return (await getAllCards()).find((c) => c.slug === slug);
 }
 
+/** Pinned cards (featured metadata) first, then the most expensive available cards. */
 export async function getFeaturedCards(limit = 8) {
-  return (await getAvailableCards()).filter((c) => c.featured).slice(0, limit);
+  const cards = await getAvailableCards();
+  const byPrice = cards.toSorted((a, b) => b.price - a.price);
+  return [...byPrice.filter((c) => c.featured), ...byPrice.filter((c) => !c.featured)].slice(0, limit);
 }
 
 export async function getNewArrivals(limit = 8) {
   return (await getAvailableCards()).slice(0, limit);
 }
 
-export async function getCardsBySport(sport: Sport) {
-  return (await getAvailableCards()).filter((c) => c.sport === sport);
+export async function getCardsByLeague(league: League) {
+  return (await getAvailableCards()).filter((c) => c.league === league);
+}
+
+export async function getCardsByTeam(league: League, teamSlug: string) {
+  return (await getAvailableCards()).filter((c) => c.league === league && c.teamSlug === teamSlug);
+}
+
+/** Number of cards for sale per team, keyed by `${league}/${teamSlug}`. */
+export async function getTeamCounts() {
+  const counts = new Map<string, number>();
+  for (const c of await getAvailableCards()) {
+    const key = `${c.league}/${c.teamSlug}`;
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  return counts;
 }
 
 export async function getPlayers() {
-  const map = new Map<string, { name: string; slug: string; sport: Sport; team: string; count: number }>();
+  const map = new Map<string, { name: string; slug: string; league: League; team: string; count: number }>();
   for (const c of await getAvailableCards()) {
     const slug = slugify(c.player);
-    const entry = map.get(slug) ?? { name: c.player, slug, sport: c.sport, team: c.team, count: 0 };
+    const entry = map.get(slug) ?? { name: c.player, slug, league: c.league, team: c.team, count: 0 };
     entry.count++;
     map.set(slug, entry);
   }
@@ -70,7 +97,8 @@ export async function getRelatedCards(card: Card, limit = 4) {
   const pool = (await getAvailableCards()).filter((c) => c.slug !== card.slug);
   const score = (c: Card) =>
     (c.player === card.player ? 5 : 0) +
-    (c.sport === card.sport ? 2 : 0) +
+    (c.teamSlug === card.teamSlug ? 3 : 0) +
+    (c.league === card.league ? 2 : 0) +
     (c.set === card.set ? 2 : 0) +
     (c.rookie === card.rookie ? 1 : 0) +
     (c.grader === card.grader ? 1 : 0);
@@ -80,7 +108,8 @@ export async function getRelatedCards(card: Card, limit = 4) {
 export function filterCards(cards: Card[], f: CardFilters) {
   const terms = f.q?.toLowerCase().split(/\s+/).filter(Boolean) ?? [];
   let result = cards.filter((c) => {
-    if (f.sport && c.sport !== f.sport) return false;
+    if (f.league && c.league !== f.league) return false;
+    if (f.team && c.teamSlug !== f.team) return false;
     if (f.player && slugify(c.player) !== f.player) return false;
     if (f.graded === "graded" && !c.grader) return false;
     if (f.graded === "raw" && c.grader) return false;
@@ -91,7 +120,7 @@ export function filterCards(cards: Card[], f: CardFilters) {
     if (f.min !== undefined && c.price < f.min) return false;
     if (f.max !== undefined && c.price > f.max) return false;
     if (terms.length) {
-      const haystack = `${c.title} ${c.team} ${c.tags.join(" ")}`.toLowerCase();
+      const haystack = `${c.title} ${c.team} ${c.league} ${c.tags.join(" ")}`.toLowerCase();
       if (!terms.every((t) => haystack.includes(t))) return false;
     }
     return true;

@@ -4,7 +4,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import matter from "gray-matter";
 import { marked } from "marked";
 import { slugify } from "./format";
-import type { Sport } from "./types";
+import type { League } from "./types";
 
 const BLOG_DIR = path.join(process.cwd(), "content", "blog");
 
@@ -19,7 +19,7 @@ export type PostMeta = {
   author: string;
   category: string;
   tags: string[];
-  sport?: Sport;
+  league?: League;
   player?: string;
   faq: Faq[];
   readingMinutes: number;
@@ -54,7 +54,7 @@ async function readPost(file: string): Promise<Post> {
     author: data.author ?? "Wild Sports Cards",
     category: data.category ?? "Guides",
     tags: data.tags ?? [],
-    sport: data.sport,
+    league: data.league,
     player: data.player,
     faq: data.faq ?? [],
     readingMinutes: Math.max(1, Math.round(words / 230)),

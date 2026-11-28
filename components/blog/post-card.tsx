@@ -1,10 +1,10 @@
 import Link from "next/link";
 import type { PostMeta } from "@/lib/blog";
 import { formatDate } from "@/lib/format";
-import { sportInfo } from "@/lib/sports";
+import { leagueInfo } from "@/lib/leagues";
 
 export function PostCard({ post }: { post: PostMeta }) {
-  const colors = post.sport ? sportInfo[post.sport].colors : (["#1a4d2e", "#07140c"] as const);
+  const colors = post.league ? leagueInfo[post.league].colors : (["#1a4d2e", "#07140c"] as const);
   return (
     <article className="group flex flex-col overflow-hidden rounded-2xl border border-ink/10 bg-white transition hover:-translate-y-1 hover:shadow-xl hover:shadow-pine-900/10">
       <Link

@@ -5,7 +5,12 @@ export const storeFaqs: Faq[] = [
   {
     question: "Are the cards in the photos the exact cards I will receive?",
     answer:
-      "Yes. Every listing is photographed front and back, and the card in the photos is the exact card that ships to you. We never use stock images for graded or numbered cards.",
+      "Yes. Each card is a one-of-one listing: the photos show the exact card that ships to you. We never use stock images for graded or numbered cards.",
+  },
+  {
+    question: "Which cards do you sell?",
+    answer:
+      "We sell MLB and NFL cards only. Browse by league and then by team, from the Buffalo Bills to the New York Yankees, and every card we have for that team is listed on its page.",
   },
   {
     question: "How fast do you ship?",

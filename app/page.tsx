@@ -9,22 +9,25 @@ import { PostCard } from "@/components/blog/post-card";
 import { getAllPosts } from "@/lib/blog";
 import { storeFaqs } from "@/lib/faqs";
 import { cardImage } from "@/lib/images";
-import { getAvailableCards, getFeaturedCards, getNewArrivals } from "@/lib/inventory";
+import { filterCards, getAvailableCards, getFeaturedCards, getNewArrivals } from "@/lib/inventory";
+import { toSearchParams } from "@/lib/inventory/filters";
 import { faqJsonLd, itemListJsonLd } from "@/lib/jsonld";
 import { site } from "@/lib/site";
-import { sportList } from "@/lib/sports";
+import { leagueList } from "@/lib/leagues";
+import { teams, teamHref } from "@/lib/teams";
+import type { CardFilters } from "@/lib/types";
 
-const categories = [
-  { href: "/shop?rookie=1", label: "Rookie Cards", note: "RCs & 1st Bowmans" },
-  { href: "/shop?graded=graded&grader=PSA", label: "PSA Slabs", note: "Verified cert #s" },
-  { href: "/shop?autograph=1", label: "Autographs", note: "On-card & sticker" },
-  { href: "/shop?numbered=1", label: "Numbered", note: "Low-pop parallels" },
-  { href: "/shop?max=50", label: "Under $50", note: "Budget-friendly hits" },
-  { href: "/shop?graded=raw", label: "Raw Cards", note: "Grade them yourself" },
+const categories: { label: string; note: string; filters: CardFilters }[] = [
+  { label: "Rookie Cards", note: "RCs & rated rookies", filters: { rookie: true } },
+  { label: "Under $5", note: "Budget-friendly pickups", filters: { max: 5 } },
+  { label: "Numbered", note: "Low-pop parallels", filters: { numbered: true } },
+  { label: "Autographs", note: "On-card & sticker", filters: { autograph: true } },
+  { label: "PSA Slabs", note: "Verified cert #s", filters: { graded: "graded", grader: "PSA" } },
+  { label: "Raw Cards", note: "Grade them yourself", filters: { graded: "raw" } },
 ];
 
 const promises = [
-  { icon: Camera, title: "Real photos, every card", body: "Front and back. The card you see is the card you get." },
+  { icon: Camera, title: "Real photos, every card", body: "Every listing shows the exact card you will receive." },
   { icon: Truck, title: `Ships in ${site.shipping.handlingDays}`, body: `Tracked & protected. Free over $${site.shipping.freeThreshold}.` },
   { icon: BadgeCheck, title: "Verified slabs", body: "PSA, BGS, SGC & CGC with cert numbers listed." },
   { icon: Lock, title: "Secure checkout", body: "Powered by Stripe. Apple Pay & Google Pay ready." },
@@ -38,6 +41,14 @@ export default async function HomePage() {
     getAllPosts(),
   ]);
   const heroCards = featured.slice(0, 3);
+  const shownCategories = categories.filter((c) => filterCards(all, c.filters).length > 0);
+  const counts = new Map<string, number>();
+  for (const c of all) counts.set(`${c.league}/${c.teamSlug}`, (counts.get(`${c.league}/${c.teamSlug}`) ?? 0) + 1);
+  const popularTeams = teams
+    .map((t) => ({ team: t, count: counts.get(`${t.league}/${t.slug}`) ?? 0 }))
+    .filter((x) => x.count > 0)
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 12);
 
   return (
     <>
@@ -56,8 +67,8 @@ export default async function HomePage() {
               your next <span className="text-gold-400">grail.</span>
             </h1>
             <p className="mt-6 max-w-lg text-lg text-white/75">
-              Graded slabs, rookie cards, autos, and low-numbered parallels across baseball, basketball, football,
-              hockey, and soccer. Photographed front and back, priced fairly, shipped fast.
+              MLB and NFL cards for every team: rookies, numbered parallels, and star players. Pick your team, find
+              the card, and have it shipped fast.
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Link
@@ -67,10 +78,10 @@ export default async function HomePage() {
                 Shop all cards <ArrowRight className="size-4" />
               </Link>
               <Link
-                href="/shop?graded=graded"
+                href="/nfl"
                 className="inline-flex items-center gap-2 rounded-full border border-white/25 px-7 py-4 font-semibold transition hover:bg-white/10"
               >
-                Browse graded slabs
+                Shop by team
               </Link>
             </div>
           </div>
@@ -118,35 +129,52 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* Shop by sport */}
+      {/* Shop by league */}
       <section className="container-page py-16">
-        <SectionHeading eyebrow="Pick your sport" title="Shop by sport" href="/shop" />
-        <div className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-          {sportList.map((s) => {
-            const count = all.filter((c) => c.sport === s.slug).length;
+        <SectionHeading eyebrow="Pick your league" title="Shop by team" href="/shop" />
+        <div className="mt-8 grid gap-4 sm:grid-cols-2">
+          {leagueList.map((l) => {
+            const count = all.filter((c) => c.league === l.slug).length;
             return (
               <Link
-                key={s.slug}
-                href={`/sports/${s.slug}`}
-                className="shine group relative flex aspect-[4/5] flex-col justify-end overflow-hidden rounded-2xl p-5 text-white transition hover:-translate-y-1 hover:shadow-xl"
-                style={{ backgroundImage: `linear-gradient(160deg, ${s.colors[0]}, ${s.colors[1]})` }}
+                key={l.slug}
+                href={`/${l.slug}`}
+                className="shine group relative flex min-h-56 flex-col justify-end overflow-hidden rounded-2xl p-6 text-white transition hover:-translate-y-1 hover:shadow-xl"
+                style={{ backgroundImage: `linear-gradient(160deg, ${l.colors[0]}, ${l.colors[1]})` }}
               >
-                <span className="absolute -right-3 -top-4 font-display text-[7rem] font-extrabold uppercase italic leading-none text-white/10">
-                  {s.league.split(" ")[0]}
+                <span className="absolute -right-3 -top-6 font-display text-[11rem] font-extrabold uppercase italic leading-none text-white/10">
+                  {l.name}
                 </span>
-                <span className="font-display text-3xl font-extrabold uppercase italic">{s.name}</span>
-                <span className="mt-1 flex items-center gap-1 text-sm text-white/75">
-                  {count} cards <ArrowRight className="size-3.5 transition group-hover:translate-x-1" />
+                <span className="font-display text-5xl font-extrabold uppercase italic">{l.name} cards</span>
+                <span className="mt-1 flex items-center gap-1 text-sm text-white/80">
+                  {count} {count === 1 ? "card" : "cards"} · browse all {l.slug === "nfl" ? 32 : 30} teams
+                  <ArrowRight className="size-3.5 transition group-hover:translate-x-1" />
                 </span>
               </Link>
             );
           })}
         </div>
+        {popularTeams.length > 0 && (
+          <div className="mt-6 flex flex-wrap items-center gap-2">
+            <span className="mr-1 text-xs font-bold uppercase tracking-wider text-ink/50">In stock now</span>
+            {popularTeams.map(({ team, count }) => (
+              <Link
+                key={`${team.league}/${team.slug}`}
+                href={teamHref(team.league, team.slug)}
+                className="inline-flex items-center gap-2 rounded-full border border-ink/10 bg-white px-3.5 py-1.5 text-sm font-medium transition hover:border-pine-500 hover:text-pine-700"
+              >
+                <span className="size-2.5 rounded-full" style={{ backgroundColor: team.colors[0] }} />
+                {team.name}
+                <span className="text-xs text-ink/40">{count}</span>
+              </Link>
+            ))}
+          </div>
+        )}
       </section>
 
       {/* Featured */}
       <section className="container-page py-8">
-        <SectionHeading eyebrow="Staff picks" title="Hot hits" href="/shop" />
+        <SectionHeading eyebrow="Top shelf" title="Hot hits" href="/shop?sort=price-desc" />
         <div className="mt-8">
           <ProductGrid cards={featured} />
         </div>
@@ -162,10 +190,10 @@ export default async function HomePage() {
             </h2>
           </div>
           <div className="mt-8 grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-6">
-            {categories.map((c) => (
+            {shownCategories.map((c) => (
               <Link
-                key={c.href}
-                href={c.href}
+                key={c.label}
+                href={`/shop?${toSearchParams(c.filters).toString()}`}
                 className="group rounded-2xl border border-white/10 bg-white/5 p-4 transition hover:border-gold-400/60 hover:bg-white/10"
               >
                 <p className="font-display text-xl font-bold uppercase italic group-hover:text-gold-300">{c.label}</p>
